@@ -9,6 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: nogueiraaaabb/aura
           ref: aura-engine
       - uses: dtolnay/rust-toolchain@stable
       - name: Build
