@@ -1,0 +1,21 @@
+name: build-aura
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aura-engine
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: cargo build --release -p larp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-build
+          path: |
+            target/release/*.exe
+            target/release/*.dll
