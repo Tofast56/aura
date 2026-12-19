@@ -276,7 +276,9 @@ pub(crate) fn adaptive_drop(level: u32, band: u32) -> u32 {
 /// own jobs; its own priorities and prefetch by motion stay its own.
 ///
 /// Stepped once a frame: up one level after [`RAISE_FRAMES`] frames in a row
-/// with refusals at the pool's budget or the card's use past its target;
+/// with refusals at the pool's budget or the card's use past its target (a
+/// raise the card alone asks for waits [`raise_settle`] frames after the last
+/// one, so a raise not yet applied is not doubled);
 /// down one after a calm of [`LOWER_FRAMES`] frames (no refusals, the pool
 /// under nine tenths of its budget, the card under its target), the calm
 /// asked for doubling each time a lowering is undone soon after
@@ -293,6 +295,9 @@ pub(crate) struct Pressure {
     bounces: u32,
     /// Frames since the last lowering (saturating).
     since_lower: u32,
+    /// Frames since the last raise (saturating): a raise the card alone asks for waits
+    /// [`raise_settle`] of them.
+    since_raise: u32,
     /// The most the card past its target raises the pressure to: [`CARD_OVER_MOST`], or
     /// [`SMALL_CARD_OVER_MOST`] on a card under [`SMALL_CARD`].
     card_most: u32,
@@ -335,6 +340,27 @@ fn card_over_most() -> u32 {
         if physical != 0 && physical < SMALL_CARD { SMALL_CARD_OVER_MOST } else { CARD_OVER_MOST }
     })
 }
+
+/// Frames a raise the card alone asks for waits after the last raise, so a raise the
+/// title has not applied yet is not followed by another: it picks its texture bands only
+/// when it looks at a texture again, which takes seconds, and raising again meanwhile
+/// overshoots (a card pinned past its target went from level 0 to 3 within a second).
+/// Refusals at the pool's budget are never held back. `LARP_RAISE_SETTLE` sets it, 0 turns
+/// the wait off, and it is capped at [`MOST_RAISE_SETTLE`].
+const RAISE_SETTLE: u32 = 300;
+const MOST_RAISE_SETTLE: u32 = 3600;
+
+/// [`RAISE_SETTLE`] for this run (`LARP_RAISE_SETTLE`).
+fn raise_settle() -> u32 {
+    static FRAMES: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *FRAMES.get_or_init(|| {
+        std::env::var("LARP_RAISE_SETTLE")
+            .ok()
+            .and_then(|v| v.trim().parse::<u32>().ok())
+            .map_or(RAISE_SETTLE, |n| n.min(MOST_RAISE_SETTLE))
+    })
+}
+
 const RAISE_FRAMES: u32 = 8;
 const LOWER_FRAMES: u32 = 450;
 const BOUNCE_FRAMES: u32 = 300;
@@ -349,11 +375,20 @@ impl Default for Pressure {
 impl Pressure {
     /// At level 0, with no lowering behind it.
     const NEW: Pressure =
-        Pressure { level: 0, hot: 0, calm: 0, bounces: 0, since_lower: u32::MAX, card_most: CARD_OVER_MOST };
+        Pressure {
+            level: 0,
+            hot: 0,
+            calm: 0,
+            bounces: 0,
+            since_lower: u32::MAX,
+            since_raise: u32::MAX,
+            card_most: CARD_OVER_MOST,
+        };
 
     /// Steps by one frame's figures; the new level if it changed.
     pub(crate) fn step(&mut self, s: Sample) -> Option<u32> {
         self.since_lower = self.since_lower.saturating_add(1);
+        self.since_raise = self.since_raise.saturating_add(1);
         // The card past its target raises only to CARD_OVER_MOST and holds
         // there: much of its use is no streamed texture's (the runtime's,
         // the title's targets and geometry), and thinning the near ones for
@@ -362,6 +397,12 @@ impl Pressure {
         let pressed = s.refused > 0 || card_pressed;
         if pressed {
             self.calm = 0;
+            // A raise the card alone asks for waits out the settle window. A refusal is
+            // the pool's own budget reached, which the title retries every frame: it is
+            // never held back.
+            if s.refused == 0 && self.since_raise < raise_settle() {
+                return None;
+            }
             self.hot += 1;
             if self.hot >= RAISE_FRAMES && self.level < MOST_PRESSURE {
                 self.hot = 0;
@@ -369,6 +410,7 @@ impl Pressure {
                     self.bounces = (self.bounces + 1).min(MOST_BOUNCES);
                 }
                 self.level += 1;
+                self.since_raise = 0;
                 return Some(self.level);
             }
             return None;
@@ -833,5 +875,22 @@ mod tests {
             run(&mut p, CALM, LOWER_FRAMES << MOST_BOUNCES);
         }
         assert!(p.bounces <= MOST_BOUNCES);
+    }
+
+    #[test]
+    fn a_card_only_raise_waits_the_settle_window_and_refusals_do_not() {
+        const OVER: Sample = Sample { refused: 0, pool_milli: 500, card_over: true };
+        let settle = raise_settle();
+        let mut p = Pressure::default();
+        // The first raise is immediate: no raise precedes it.
+        assert_eq!(run(&mut p, OVER, RAISE_FRAMES), [1]);
+        // The next one waits the whole window, then its own raise frames.
+        assert!(run(&mut p, OVER, settle).is_empty(), "no raise inside the settle window");
+        assert_eq!(run(&mut p, OVER, RAISE_FRAMES), [2], "and it comes once the window is out");
+        // Refusals are never held back by the window.
+        let mut q = Pressure::default();
+        assert_eq!(run(&mut q, OVER, RAISE_FRAMES), [1]);
+        let hot = Sample { refused: 1, pool_milli: 1000, card_over: true };
+        assert_eq!(run(&mut q, hot, RAISE_FRAMES), [2], "a refusal raises without waiting");
     }
 }

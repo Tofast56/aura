@@ -4,7 +4,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Tofast56/aura
+          ref: v1.1.2-placement-pct
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test
+        run: cargo test -p larp-gpu cardmem
+
   build:
+    needs: test
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
