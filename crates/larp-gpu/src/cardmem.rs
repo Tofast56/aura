@@ -562,7 +562,14 @@ const UPSCALER_ROOM: u64 = 512 << 20;
 /// past it is placed in the PC's memory, which costs reads over the bus;
 /// past the budget the system pages and the device is removed.
 fn placement_cap(budget: u64, upscaler: bool) -> u64 {
-    let cap = budget / 10 * 8;
+    static PCT: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    let pct = *PCT.get_or_init(|| {
+        std::env::var("LARP_PLACEMENT_PCT")
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .map_or(80, |p| p.clamp(30, 90))
+    });
+    let cap = budget / 10 * pct / 10;
     if upscaler && budget < SHARE_UNDER { cap.saturating_sub(UPSCALER_ROOM) } else { cap }
 }
 
