@@ -460,7 +460,7 @@ pub(crate) fn pressure_tick(frame: u64) {
     let card_over = figures().is_some_and(|f| f.used > f.target());
     let pool_milli = if budget == 0 { 0 } else { (u128::from(used) * 1000 / u128::from(budget)) as u64 };
     if frame % SUMMARY_FRAMES == 0 {
-        summary(p.level, used, budget, refused);
+        summary(p.level, p.card_most, used, budget, refused);
     }
     if let Some(level) = p.step(Sample { refused, pool_milli, card_over }) {
         PRESSURE_LEVEL.store(u64::from(level), Relaxed);
@@ -497,10 +497,12 @@ const SUMMARY_FRAMES: u64 = 900;
 
 /// The card's memory in one line, in every build: the use against the
 /// budget and target, the streamed textures' heaps and what they hold, the
-/// compaction (`crate::mips` `compact`), the pool and the pressure. The
-/// figures a run on a small card is judged by.
+/// compaction (`crate::mips` `compact`), the pool and the pressure, and the
+/// three knobs a run was set to ([`placement_pct`], [`raise_settle`],
+/// `card_most`), so a log says what it was run with. The figures a run on a
+/// small card is judged by.
 /// (LarpCity PR #5691.)
-fn summary(level: u32, pool: u64, pool_budget: u64, refused: u64) {
+fn summary(level: u32, card_most: u32, pool: u64, pool_budget: u64, refused: u64) {
     let mb = |b: u64| b >> 20;
     let Some(f) = figures() else { return };
     let (heaps, taken) = crate::texheap::blocks()
@@ -532,6 +534,10 @@ fn summary(level: u32, pool: u64, pool_budget: u64, refused: u64) {
         pool_budget_mb = mb(pool_budget),
         refused,
         level,
+        card_most,
+        placement_pct = placement_pct(),
+        placement_cap_mb = mb(placement_cap(f.budget, false)),
+        raise_settle = raise_settle(),
         // (Each host pipeline's code lies in the card's memory in no pool:
         // what the driver holds grows with them.)
         pipelines = { let [made, loaded, ..] = crate::pipeline::host_counts(); made + loaded },
@@ -603,15 +609,20 @@ const UPSCALER_ROOM: u64 = 512 << 20;
 /// [`SHARE_UNDER`] with Ray Reconstruction or frame generation on. A copy
 /// past it is placed in the PC's memory, which costs reads over the bus;
 /// past the budget the system pages and the device is removed.
-fn placement_cap(budget: u64, upscaler: bool) -> u64 {
+/// The share of the budget copies may be placed under, in percent
+/// (`LARP_PLACEMENT_PCT`, 30 to 90, 80 by default).
+fn placement_pct() -> u64 {
     static PCT: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-    let pct = *PCT.get_or_init(|| {
+    *PCT.get_or_init(|| {
         std::env::var("LARP_PLACEMENT_PCT")
             .ok()
             .and_then(|v| v.trim().parse::<u64>().ok())
             .map_or(80, |p| p.clamp(30, 90))
-    });
-    let cap = budget / 10 * pct / 10;
+    })
+}
+
+fn placement_cap(budget: u64, upscaler: bool) -> u64 {
+    let cap = budget / 10 * placement_pct() / 10;
     if upscaler && budget < SHARE_UNDER { cap.saturating_sub(UPSCALER_ROOM) } else { cap }
 }
 
