@@ -9,8 +9,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: nogueiraaaabb/aura
-          ref: aura-engine
+          repository: Tofast56/aura
+          ref: v1.1.2-placement-pct
       - uses: dtolnay/rust-toolchain@stable
       - name: Build
         run: cargo build --release --workspace
