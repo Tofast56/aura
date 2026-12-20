@@ -8,10 +8,10 @@ fn fixture(root: &Path) -> Config {
     fs::create_dir_all(&game).unwrap();
     fs::create_dir_all(root.join("shader-replace")).unwrap();
     fs::write(game.join(GAME_EXE), "").unwrap();
-    fs::write(root.join("vodka.exe"), "").unwrap();
+    fs::write(root.join("aura.exe"), "").unwrap();
     Config {
         paths: config::Paths {
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: root.join("aura.exe"),
             game_dir: game,
             cache_dir: root.join("warm cache"),
             data_dir: root.join("profile"),
@@ -72,7 +72,7 @@ fn play() -> Env {
 }
 
 fn assert_command(child: &Command, root: &Path, args: &[&str], env: Env) {
-    assert_eq!(child.get_program(), root.join("vodka.exe").as_os_str());
+    assert_eq!(child.get_program(), root.join("aura.exe").as_os_str());
     assert_eq!(child.get_current_dir(), Some(root));
     assert_eq!(
         child
@@ -388,8 +388,8 @@ fn only_an_unsupported_failed_preparation_can_fall_back_and_never_balanced() {
     let console = "error: unexpected argument '--console' found";
     for mode in ["fast", "balanced", "full"] {
         let message = decide(Kind::Shaders, mode, 2, console).unwrap_err().to_string();
-        assert!(message.contains("older release") && message.contains("bundled vodka.exe"));
-        assert!(message.contains("Settings → Launcher → Folders → VODKA core"));
+        assert!(message.contains("older release") && message.contains("bundled aura.exe"));
+        assert!(message.contains("Settings → Launcher → Folders → AURA core"));
         assert!(decide(Kind::Shaders, mode, 2, &format!("prepare-shaders: {console}")).is_err());
     }
     assert!(!decide(Kind::Play, "fast", 2, console).unwrap());
@@ -409,7 +409,7 @@ fn only_an_unsupported_failed_preparation_can_fall_back_and_never_balanced() {
         decide(Kind::Shaders, "balanced", 1, unsupported)
             .unwrap_err()
             .to_string(),
-        "Balanced requires a newer VODKA core. Update or choose Fast or Full."
+        "Balanced requires a newer AURA core. Update or choose Fast or Full."
     );
     runner.active.lock().unwrap().cancelled = true;
     for mode in ["fast", "full", "balanced"] {

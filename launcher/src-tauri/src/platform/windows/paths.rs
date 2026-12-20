@@ -43,8 +43,8 @@ pub fn initial(base: &Path) -> Config {
         .filter(|dir| !dir.as_os_str().is_empty())
         .flat_map(|dir| {
             [
-                dir.join("vodka.exe"),
-                dir.join("bin").join("vodka.exe"),
+                dir.join("aura.exe"),
+                dir.join("bin").join("aura.exe"),
                 dir.join("larp.exe"),
                 dir.join("bin").join("larp.exe"),
             ]

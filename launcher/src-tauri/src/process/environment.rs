@@ -264,7 +264,7 @@ fn build_for_adapter(
         );
         #[cfg(windows)]
         anyhow::bail!(
-            "Missing 'shader-replace' folder next to vodka.exe ({}). Extract the full vodka-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
+            "Missing 'shader-replace' folder next to aura.exe ({}). Extract the full aura-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
             root.join("shader-replace").display()
         );
     };
@@ -515,7 +515,7 @@ fn build_for_adapter(
     // AURA's soft-RT switches. `light` keeps the walks the title already makes and
     // drops the programs translated with host queries; `full` also answers every node
     // test as a miss and marches the voxel grid for the shadow walks; `off` sets none
-    // of them, which is stock VODKA's behaviour.
+    // of them, which is stock AURA's behaviour.
     match launch.aura_ray_tracing.as_str() {
         "full" => {
             child.env("LARP_SOFT_RT", "1");
@@ -603,7 +603,7 @@ mod sdl_switch_tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("vodka.exe"),
+                larp_exe: root.join("aura.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()

@@ -31,7 +31,7 @@ fn launcher_settings() -> impl Iterator<Item = &'static title::Setting> {
     SETTINGS.iter().filter(|def| !def.ini_only())
 }
 
-/// VODKA's `Setting::is_default_value`, kept launcher-side: AURA's settings table
+/// AURA's `Setting::is_default_value`, kept launcher-side: AURA's settings table
 /// carries no such helper, and the rule is about what the launcher shows as Auto.
 fn is_default_value(def: &title::Setting, value: &str) -> bool {
     value.eq_ignore_ascii_case("default")

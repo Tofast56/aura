@@ -1,10 +1,10 @@
 use super::*;
-/// Summary of files inside `shader-replace/` compared against VODKA's own shipped list.
+/// Summary of files inside `shader-replace/` compared against AURA's own shipped list.
 #[derive(Debug, Default)]
 pub struct ShaderPackAudit {
-    pub vodka_files: usize,
+    pub aura_files: usize,
     missing: std::collections::BTreeSet<&'static str>,
-    /// Shader files and pack markers that are not VODKA's (see [`release_shader_name`]).
+    /// Shader files and pack markers that are not AURA's (see [`release_shader_name`]).
     pub foreign_files: Vec<PathBuf>,
     pub foreign_dxil: usize,
     pub has_victory_marker: bool,
@@ -46,7 +46,7 @@ pub(crate) fn release_shader_name(name: &str) -> bool {
 }
 
 /// Audits `dir` for foreign shader-pack files (e.g. Victory/ReVictory or LarpCity packs
-/// mixed into VODKA's `shader-replace/`).
+/// mixed into AURA's `shader-replace/`).
 pub fn audit_shader_replace(dir: &Path) -> ShaderPackAudit {
     let mut audit = ShaderPackAudit::default();
     let Ok(entries) = fs::read_dir(dir) else {
@@ -63,7 +63,7 @@ pub fn audit_shader_replace(dir: &Path) -> ShaderPackAudit {
             .is_some_and(|e| e.eq_ignore_ascii_case("hlsl"))
     }) {
         audit.is_source_tree = true;
-        audit.vodka_files = files.len();
+        audit.aura_files = files.len();
         return audit;
     }
     audit.missing.extend(RELEASE_SHADERS.iter().copied());
@@ -73,7 +73,7 @@ pub fn audit_shader_replace(dir: &Path) -> ShaderPackAudit {
         };
         let lower = name.to_ascii_lowercase();
         if SHIPPED_SHADERS.binary_search(&lower.as_str()).is_ok() {
-            audit.vodka_files += 1;
+            audit.aura_files += 1;
             audit.missing.remove(name);
         } else if lower == ".shader-pack-version" || release_shader_name(&lower) {
             if lower == ".shader-pack-version" {
@@ -99,7 +99,7 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
             if crate::platform::WRAPPED {
                 "Missing shader-replace folder. Extract the complete Linux archive or select a shader folder."
             } else {
-                "Missing shader-replace folder next to vodka.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder."
+                "Missing shader-replace folder next to aura.exe. Extract the full aura-win64.zip archive (including shader-replace) into one folder."
             },
         );
     };
@@ -117,7 +117,7 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
             )
         } else {
             format!(
-                "Found {n} unrecognized extra file(s) in shader-replace. Clean them so only VODKA's shipped shaders remain."
+                "Found {n} unrecognized extra file(s) in shader-replace. Clean them so only AURA's shipped shaders remain."
             )
         };
         let status = if audit.has_victory_marker || audit.foreign_dxil > 0 {
@@ -131,15 +131,15 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
             false,
         );
     }
-    if audit.vodka_files == 0 && !audit.is_source_tree {
+    if audit.aura_files == 0 && !audit.is_source_tree {
         return Check::new(
             "shaders",
             title,
             Status::Bad,
             if crate::platform::WRAPPED {
-                "The shader-replace folder has no VODKA shader files. Restore shader-replace from the matching Linux archive."
+                "The shader-replace folder has no AURA shader files. Restore shader-replace from the matching Linux archive."
             } else {
-                "The shader-replace folder has no VODKA shader files. Extract shader-replace again from the complete release archive."
+                "The shader-replace folder has no AURA shader files. Extract shader-replace again from the complete release archive."
             },
         );
     }
@@ -155,8 +155,8 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
             title,
             Status::Warn,
             format!(
-                "Incomplete bundled shader pack ({missing} missing) in {}. This is the shader-replace folder next to the selected vodka.exe: \
-                 restore it from the matching VODKA release, or select the vodka.exe of the new release in Settings → Launcher → Folders → VODKA core. Missing files: {names}",
+                "Incomplete bundled shader pack ({missing} missing) in {}. This is the shader-replace folder next to the selected aura.exe: \
+                 restore it from the matching AURA release, or select the aura.exe of the new release in Settings → Launcher → Folders → AURA core. Missing files: {names}",
                 dir.display()
             ),
         );
@@ -166,8 +166,8 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
         title,
         Status::Ok,
         format!(
-            "Clean ({} VODKA shader files, no foreign shader packs).",
-            audit.vodka_files
+            "Clean ({} AURA shader files, no foreign shader packs).",
+            audit.aura_files
         ),
     )
 }
@@ -277,9 +277,9 @@ mod tests {
         let dir = temp.path().join("shader-replace");
         fs::create_dir_all(&dir).unwrap();
         let shipped = SHIPPED_SHADERS[0];
-        fs::write(dir.join(shipped), b"vodka").unwrap();
+        fs::write(dir.join(shipped), b"aura").unwrap();
         let unrelated = [
-            "vodka.exe",
+            "aura.exe",
             "launcher-config.json",
             "readme.txt",
             "custom.dxil",
@@ -311,7 +311,7 @@ mod tests {
         assert!(msg.contains("Removed 2"), "{msg}");
         assert!(
             dir.join(shipped).is_file(),
-            "VODKA's shipped file must remain"
+            "AURA's shipped file must remain"
         );
         assert!(!dir.join(".shader-pack-version").exists());
         assert!(!dir.join("a53a7977fe762268.compute.dxil").exists());

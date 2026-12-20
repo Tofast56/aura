@@ -113,11 +113,11 @@ pub(crate) struct CoreMismatch {
 }
 
 pub(crate) fn core_mismatch(selected: &Path) -> Option<CoreMismatch> {
-    if !cfg!(windows) || env!("VODKA_BUILD_ID") == "dev" {
+    if !cfg!(windows) || env!("AURA_BUILD_ID") == "dev" {
         return None;
     }
     let launcher = std::env::current_exe().ok()?;
-    compare_cores(selected, &launcher.with_file_name("vodka.exe"), env!("VODKA_BUILD_ID"))
+    compare_cores(selected, &launcher.with_file_name("aura.exe"), env!("AURA_BUILD_ID"))
 }
 
 fn compare_cores(selected: &Path, sibling: &Path, launcher_build: &'static str) -> Option<CoreMismatch> {
@@ -162,15 +162,15 @@ impl SelectedRuntime {
     }
 
     fn selected(config: &Config) -> Self {
-        Self::of(crate::updater::installed_build_id(&config.paths.larp_exe), env!("VODKA_BUILD_ID"))
+        Self::of(crate::updater::installed_build_id(&config.paths.larp_exe), env!("AURA_BUILD_ID"))
     }
 
     fn describe(&self) -> String {
         match self {
-            Self::Paired => format!("build {}", env!("VODKA_BUILD_ID")),
+            Self::Paired => format!("build {}", env!("AURA_BUILD_ID")),
             Self::Unpaired(None) => "a runtime without a readable build ID".to_owned(),
             Self::Unpaired(Some(id)) => match KNOWN_OLD_RUNTIMES.iter().find(|(known, _)| known == id) {
-                Some((_, version)) => format!("VODKA {version} (build {id})"),
+                Some((_, version)) => format!("AURA {version} (build {id})"),
                 None => format!("build {id}"),
             },
         }
@@ -196,10 +196,10 @@ impl SidecarRepair {
         match self {
             Self::Nothing | Self::Restored(_) => None,
             Self::OtherRuntime(runtime) => Some(format!(
-                ". Missing declarations were not restored because the selected vodka.exe is {} and this launcher is build {}. \
-                 Select vodka.exe and shader-replace from the same release as this launcher.",
+                ". Missing declarations were not restored because the selected aura.exe is {} and this launcher is build {}. \
+                 Select aura.exe and shader-replace from the same release as this launcher.",
                 runtime.describe(),
-                env!("VODKA_BUILD_ID"),
+                env!("AURA_BUILD_ID"),
             )),
             Self::OtherPack => Some(
                 ". Missing declarations were not restored because the shader-replace folder does not match this \
@@ -314,7 +314,7 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
     let dir = root.join("shader-replace");
     let repair = restore_promoted_sidecars(config, &dir);
     let mut check = shaders::check_shader_replace(config, root);
-    if !dir.is_dir() || check.fix.is_some() || dir.join(".vodka-build").is_dir() {
+    if !dir.is_dir() || check.fix.is_some() || dir.join(".aura-build").is_dir() {
         return check;
     }
     if check.status != Status::Ok {
@@ -373,7 +373,7 @@ pub struct Check {
     /// Label of a button that opens a preview of an exact, reversible change
     /// (never part of a bulk fix). `admin` and `reboot` describe it too.
     pub review: Option<&'static str>,
-    /// VODKA's earlier change is still in place and can be undone here,
+    /// AURA's earlier change is still in place and can be undone here,
     /// even when the row is OK.
     pub restore: bool,
     /// A change is configured and waits for a restart of Windows.
@@ -592,7 +592,7 @@ mod tests {
     fn setup_runner_rejects_invalid_checks_and_fixes() {
         let temp = tempfile::tempdir().unwrap();
         let title = temp.path().join(crate::config::GAME_EXE);
-        let launcher = temp.path().join("VODKA-Launcher.exe");
+        let launcher = temp.path().join("AURA-Launcher.exe");
         let missing = temp.path().join("missing.exe");
         fs::write(&title, b"fixture").unwrap();
         fs::write(&launcher, b"fixture").unwrap();
@@ -842,9 +842,9 @@ mod shared_tests {
         const CURRENT: &str = "926b76cb0a93-20261215054955";
         let temp = tempfile::tempdir().unwrap();
         let selected = temp.path().join("custom.exe");
-        let sibling = temp.path().join("vodka.exe");
+        let sibling = temp.path().join("aura.exe");
         let stamp = |file: &Path, id: &str| {
-            fs::write(file, format!("MZ\0VODKA-BUILD-ID:{id};")).unwrap();
+            fs::write(file, format!("MZ\0AURA-BUILD-ID:{id};")).unwrap();
         };
         let check = || compare_cores(&selected, &sibling, CURRENT);
         assert!(check().is_none());
@@ -856,7 +856,7 @@ mod shared_tests {
         assert!(check().unwrap().bundled.is_none());
         stamp(&sibling, OLD_RUNTIME);
         assert!(check().unwrap().bundled.is_none());
-        assert!(compare_cores(&sibling, &temp.path().join("./vodka.exe"), CURRENT).unwrap().bundled.is_none());
+        assert!(compare_cores(&sibling, &temp.path().join("./aura.exe"), CURRENT).unwrap().bundled.is_none());
         stamp(&sibling, CURRENT);
         let offer = check().unwrap();
         assert_eq!(offer.selected, selected);
@@ -874,12 +874,12 @@ mod shared_tests {
         let temp = tempfile::tempdir().unwrap();
         let mut config = Config::default();
         config.paths.larp_exe = temp.path().join("selected.exe");
-        fs::write(&config.paths.larp_exe, format!("MZ\0VODKA-BUILD-ID:{OLD_RUNTIME};")).unwrap();
+        fs::write(&config.paths.larp_exe, format!("MZ\0AURA-BUILD-ID:{OLD_RUNTIME};")).unwrap();
         assert_eq!(SelectedRuntime::selected(&config), SelectedRuntime::Unpaired(Some(OLD_RUNTIME.to_owned())));
         assert_eq!(SelectedRuntime::of(None, launcher), SelectedRuntime::Unpaired(None));
         let old = SelectedRuntime::of(Some(OLD_RUNTIME.to_owned()), launcher);
         assert_eq!(old, SelectedRuntime::Unpaired(Some(OLD_RUNTIME.to_owned())));
-        assert_eq!(old.describe(), format!("VODKA v0.6.0 (build {OLD_RUNTIME})"));
+        assert_eq!(old.describe(), format!("AURA v0.6.0 (build {OLD_RUNTIME})"));
         let other = SelectedRuntime::of(Some("0123456789ab-20260101000000".to_owned()), launcher);
         assert_eq!(other.describe(), "build 0123456789ab-20260101000000");
     }

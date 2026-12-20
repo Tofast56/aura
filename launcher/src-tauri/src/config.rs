@@ -36,7 +36,7 @@ pub struct Paths {
     pub cache_dir: PathBuf,
     pub bindings: PathBuf,
     pub shader_replace: PathBuf,
-    /// Extra mods folder (`LARP_MODS_DIR`), searched before `mods` beside vodka.exe.
+    /// Extra mods folder (`LARP_MODS_DIR`), searched before `mods` beside aura.exe.
     pub mods_dir: PathBuf,
 }
 
@@ -93,7 +93,7 @@ pub struct LaunchOptions {
     /// AURA: `light` drops the programs that trace host structures and lets the
     /// few walks that keep theirs answer a miss; `full` runs every walk in
     /// software (voxel-grid shadows, about 17 fps on a GTX 1660); `off` runs the
-    /// title the way stock VODKA does.
+    /// title the way stock AURA does.
     pub aura_ray_tracing: String,
     /// AURA: the interior light stand-in (`LARP_AMBIENT`).
     pub aura_interior_light: bool,
@@ -499,7 +499,7 @@ pub fn writable_dir(path: &Path) -> Result<PathBuf> {
     ensure!(resolved.is_dir(), "{} is a file", parent.display());
     ensure!(
         !is_in_source_tree(&resolved),
-        "Choose a folder outside the VODKA source tree"
+        "Choose a folder outside the AURA source tree"
     );
     Ok(path)
 }
@@ -532,7 +532,7 @@ fn check_runner_names(path: &Path, resolved: Option<&Path>) -> Result<()> {
             );
             ensure!(
                 !name.eq_ignore_ascii_case("aura-launcher.exe")
-                    && !name.eq_ignore_ascii_case("vodka-launcher.exe")
+                    && !name.eq_ignore_ascii_case("aura-launcher.exe")
                     && !name.eq_ignore_ascii_case("larp-launcher.exe"),
                 LAUNCHER
             );
@@ -560,7 +560,7 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
                     && path
                         .extension()
                         .is_some_and(|ext| ext.eq_ignore_ascii_case("exe")),
-                "Check the VODKA core in Settings → Launcher → Folders."
+                "Check the AURA core in Settings → Launcher → Folders."
             );
             validate_runner_target(path)?;
         }
@@ -600,7 +600,7 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
 
 #[cfg(any(windows,test))]
 pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
-    migrate_core_for_build(paths, beside, env!("VODKA_BUILD_ID"))
+    migrate_core_for_build(paths, beside, env!("AURA_BUILD_ID"))
 }
 
 #[cfg(any(windows,test))]
@@ -619,7 +619,7 @@ fn migrate_core_for_build(paths: &mut Paths, beside: Option<&Path>, build: &str)
     if is_legacy_name
         && let Some(parent) = paths.larp_exe.parent()
     {
-        for name in ["aura.exe", "vodka.exe"] {
+        for name in ["aura.exe", "aura.exe"] {
             let sibling = parent.join(name);
             if replacement(&sibling) {
                 paths.larp_exe = sibling;
@@ -630,7 +630,7 @@ fn migrate_core_for_build(paths: &mut Paths, beside: Option<&Path>, build: &str)
     if (paths.larp_exe.as_os_str().is_empty() || !paths.larp_exe.is_file())
         && let Some(dir) = beside
     {
-        for name in ["aura.exe", "vodka.exe"] {
+        for name in ["aura.exe", "aura.exe"] {
             let beside_core = dir.join(name);
             if replacement(&beside_core) {
                 paths.larp_exe = beside_core;
@@ -661,12 +661,12 @@ mod tests {
     fn runner_check_uses_both_selected_and_resolved_names() {
         let alias = Path::new("custom-runner.exe");
         let game = Path::new(GAME_EXE);
-        let launcher = Path::new("VODKA-Launcher.exe");
+        let launcher = Path::new("AURA-Launcher.exe");
         assert!(check_runner_names(alias, Some(game)).is_err());
         assert!(check_runner_names(game, Some(alias)).is_err());
         assert!(check_runner_names(alias, Some(launcher)).is_err());
         assert!(check_runner_names(launcher, None).is_err());
-        assert!(check_runner_names(alias, Some(Path::new("vodka.exe"))).is_ok());
+        assert!(check_runner_names(alias, Some(Path::new("aura.exe"))).is_ok());
     }
 
     #[test]
@@ -829,35 +829,35 @@ mod tests {
     #[test]
     fn release_migration_never_persists_an_unverified_replacement() {
         let dir = tempfile::tempdir().unwrap();
-        let bundled = dir.path().join("vodka.exe");
+        let bundled = dir.path().join("aura.exe");
         let current = "926b76cb0a93-20261215054955";
         for name in ["missing.exe", "larp.exe"] {
             let original = dir.path().join(name);
             let mut paths = Paths { larp_exe: original.clone(), ..Paths::default() };
-            for bytes in ["unstamped", "MZ\0VODKA-BUILD-ID:88d765f72692-20261211220843;"] {
+            for bytes in ["unstamped", "MZ\0AURA-BUILD-ID:88d765f72692-20261211220843;"] {
                 fs::write(&bundled, bytes).unwrap();
                 assert!(!migrate_core_for_build(&mut paths, Some(dir.path()), current));
                 assert_eq!(paths.larp_exe, original);
             }
-            fs::write(&bundled, format!("MZ\0VODKA-BUILD-ID:{current};")).unwrap();
+            fs::write(&bundled, format!("MZ\0AURA-BUILD-ID:{current};")).unwrap();
             assert!(migrate_core_for_build(&mut paths, Some(dir.path()), current));
             assert_eq!(paths.larp_exe, bundled);
         }
     }
 
     #[test]
-    fn migrates_legacy_larp_exe_to_vodka_exe() {
+    fn migrates_legacy_larp_exe_to_aura_exe() {
         let dir = tempfile::tempdir().unwrap();
         let legacy = dir.path().join("larp.exe");
-        let vodka = dir.path().join("vodka.exe");
+        let aura = dir.path().join("aura.exe");
         fs::write(&legacy, b"old").unwrap();
-        fs::write(&vodka, format!("MZ\0VODKA-BUILD-ID:{};", env!("VODKA_BUILD_ID"))).unwrap();
+        fs::write(&aura, format!("MZ\0AURA-BUILD-ID:{};", env!("AURA_BUILD_ID"))).unwrap();
         let mut paths = Paths {
             larp_exe: legacy,
             ..Paths::default()
         };
         assert!(migrate_core_exe(&mut paths, None));
-        assert_eq!(paths.larp_exe, vodka);
+        assert_eq!(paths.larp_exe, aura);
     }
 
     #[test]
