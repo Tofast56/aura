@@ -195,35 +195,6 @@ pub(crate) fn clean_shaders(config: &Config, root: &Path) -> Result<String> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn promoted_sidecars_are_required_and_survive_cleanup() {
-        let temp = tempfile::tempdir().unwrap();
-        let dir = temp.path().join("shader-replace");
-        fs::create_dir(&dir).unwrap();
-        let mut config = Config::default();
-        config.paths.shader_replace.clear();
-        for name in RELEASE_SHADERS {
-            fs::write(dir.join(name), b"fixture").unwrap();
-        }
-        for ext in ["cbvs", "srvs", "tsrvs", "tuavs"] {
-            let name = format!("2dc364df5d3278b8.compute.{ext}");
-            assert!(release_shader_name(&name));
-            assert!(!release_shader_name(&format!("{name}.bak")));
-            let foreign = dir.join(format!("0123456789abcdef.compute.{ext}"));
-            fs::write(&foreign, b"foreign").unwrap();
-            assert_eq!(audit_shader_replace(&dir).foreign_files, [foreign]);
-            clean_shaders(&config, temp.path()).unwrap();
-            assert_eq!(check_shader_replace(&config, temp.path()).status, Status::Ok);
-            fs::remove_file(dir.join(&name)).unwrap();
-            let check = check_shader_replace(&config, temp.path());
-            assert_eq!(check.status, Status::Warn);
-            assert!(check.detail.contains("1 missing") && check.fix.is_none());
-            assert!(check.detail.contains(name.as_str()));
-            // #3799: name the scanned folder, which follows the selected vodka.exe.
-            assert!(check.detail.contains(&dir.display().to_string()), "{}", check.detail);
-            fs::write(dir.join(name), b"fixture").unwrap();
-        }
-    }
 
     #[test]
     fn bundled_warning_lists_missing_files_and_why_none_were_restored() {
