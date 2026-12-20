@@ -482,7 +482,7 @@ mod tests {
         let path = settings::path(&config.paths.data_dir);
         settings::atomic_write(
             &path,
-            b"[picture]\nupscaler = dlss\nframe_warp = on\ncustom = preserved\n",
+            b"[picture]\nupscaler = dlss\ntexture_detail = full\ncustom = preserved\n",
         )
         .unwrap();
 
@@ -491,7 +491,7 @@ mod tests {
         assert!(values.is_empty());
         let contents = fs::read_to_string(&path).unwrap();
         assert!(contents.contains("custom = preserved"));
-        assert!(!contents.contains("frame_warp = on"));
+        assert!(!contents.contains("texture_detail = full"));
         let (config, values) = edit(
             base,
             Config::load(base).unwrap(),
@@ -499,7 +499,7 @@ mod tests {
         )
         .unwrap();
         assert!(config.launch.vsync);
-        assert_eq!(values["frame_warp"], "on");
+        assert_eq!(values["texture_detail"], "full");
         assert_eq!(values["upscaler"], "dlss");
         let (config, _) = edit(base, config, Action::Rename("High quality".into())).unwrap();
         assert_eq!(config.active_profile, "High quality");
@@ -976,7 +976,7 @@ mod tests {
         for values in [
             json!({"unknown":"default"}),
             json!({"frame_rate":"60\nbad=1"}),
-            json!({"resolution":"default"}),
+            json!({"upscaler_mode":"ultra-deluxe"}),
             json!({"decoration_resolution_shift":"4"}),
         ] {
             fs::write(

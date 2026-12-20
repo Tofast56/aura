@@ -973,9 +973,25 @@ mod shared_tests {
         assert!(check.fix.is_none() && check.detail.contains("differ"));
         fs::remove_file(dir.join(SHADOW_OD)).unwrap();
         assert!(check_shader_replace(&config, temp.path()).detail.contains(SHADOW_OD));
-        fs::remove_file(dir.join("2dc364df5d3278b8.compute.dxil")).unwrap();
-        let check = check_shader_replace(&config, temp.path());
-        assert!(check.detail.contains("Orphaned") && check.fix.is_none());
+        // An orphan is a sidecar whose .dxil is gone, so this only applies to a shader
+        // AURA ships with more than one file.
+        let orphan = RELEASE_SHADERS
+            .iter()
+            .map(|name| &name[..name.rfind('.').expect("a shader file name") + 1])
+            .find(|stem| {
+                RELEASE_SHADERS.iter().filter(|other| other.starts_with(stem)).count() > 1
+            })
+            .and_then(|stem| {
+                RELEASE_SHADERS
+                    .iter()
+                    .find(|name| name.starts_with(stem) && name.ends_with(".dxil"))
+                    .copied()
+            });
+        if let Some(orphan) = orphan {
+            fs::remove_file(dir.join(orphan)).unwrap();
+            let check = check_shader_replace(&config, temp.path());
+            assert!(check.detail.contains("Orphaned") && check.fix.is_none());
+        }
         config.paths.shader_replace = dir;
         assert_eq!(check_shader_replace(&config, temp.path()).status, Status::Ok);
     }

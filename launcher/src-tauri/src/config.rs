@@ -742,7 +742,7 @@ mod tests {
         for (launch, ini, expected) in [
             (serde_json::json!({"mfgUnlocker":"local.dll"}), "", "Default"),
             (serde_json::json!({"mipBias":-0.5}), "", "Profile 1"),
-            (serde_json::json!({}), "frame_warp = on\n", "Profile 1"),
+            (serde_json::json!({}), "texture_detail = full\n", "Profile 1"),
         ] {
             settings::atomic_write(&settings::path(&data), ini.as_bytes()).unwrap();
             fs::write(&file, serde_json::json!({"paths":{"dataDir":data},"launch":launch}).to_string()).unwrap();
