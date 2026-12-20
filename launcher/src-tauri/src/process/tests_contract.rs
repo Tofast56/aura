@@ -37,14 +37,15 @@ fn expand(root: &Path, value: &str) -> String {
 type Env = BTreeMap<&'static str, &'static str>;
 
 fn basic() -> Env {
-    Env::from([
+    let mut env = Env::from([
         ("LARP_LOG", "info"),
         ("NO_COLOR", "1"),
         ("LARP_CACHE_DIR", "@/warm cache"),
         ("LARP_DATA_DIR", "@/profile"),
         ("LARP_GAME_DIR", "@/game $ 雪"),
         ("LARP_SHADER_REPLACE", "@/shader-replace"),
-    ])
+    ]);
+    env
 }
 
 fn shared() -> Env {
@@ -56,9 +57,6 @@ fn shared() -> Env {
         ("LARP_ULTRAWIDE", "0"),
         ("LARP_XESS_PATH", "@/xess"),
     ]);
-    // AURA's own fields come from the launcher's own table, so a change there
-    // reaches this expectation without a second edit.
-    env.extend(environment::aura_env(&Config::default().launch));
     env
 }
 
