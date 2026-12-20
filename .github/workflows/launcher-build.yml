@@ -2,6 +2,9 @@ name: Launcher build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'launcher-*'
 
 permissions:
   contents: read
