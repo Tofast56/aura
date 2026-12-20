@@ -31,6 +31,13 @@ fn launcher_settings() -> impl Iterator<Item = &'static title::Setting> {
     SETTINGS.iter().filter(|def| !def.ini_only())
 }
 
+/// VODKA's `Setting::is_default_value`, kept launcher-side: AURA's settings table
+/// carries no such helper, and the rule is about what the launcher shows as Auto.
+fn is_default_value(def: &title::Setting, value: &str) -> bool {
+    value.eq_ignore_ascii_case("default")
+        || (matches!(def.target, title::Target::UpscalerScale) && value.eq_ignore_ascii_case("auto"))
+}
+
 pub fn definitions() -> Vec<Definition> {
     launcher_settings()
         .map(|def| Definition {
@@ -55,7 +62,7 @@ fn entry(line: &str) -> Option<(&str, &str)> {
 }
 
 fn parse_value(def: &title::Setting, value: &str) -> Option<&'static str> {
-    if def.is_default_value(value) {
+    if is_default_value(def, value) {
         return Some(DEFAULT);
     }
     def.choices
@@ -303,7 +310,7 @@ fn rewrite(text: &str, changes: &Values) -> Result<String> {
             }
         } else if def.at_launch()
             || explicit_defaults.contains(key)
-            || def.is_default_value(value)
+            || is_default_value(def, value)
         {
             if let Some(comment) = comment_only(line) {
                 out.push(comment);
