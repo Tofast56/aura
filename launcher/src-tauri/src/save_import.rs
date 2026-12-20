@@ -10,9 +10,9 @@ use std::{
 
 use anyhow::{Context, Result, bail, ensure};
 
-// Share the runtime's read-only layout parser. Discovery cannot prune saves.
+// The read-only layout parser, vendored beside the launcher: AURA's saves module
+// is one file and shares no layout helper. Discovery cannot prune saves.
 #[allow(dead_code)]
-#[path = "../../../crates/larp-hle/src/modules/xgamesave/layout.rs"]
 pub(crate) mod save_layout;
 
 pub(crate) const TITLE: &str = "7952987A";
