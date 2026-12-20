@@ -1832,7 +1832,6 @@ export default {
   "Mods are off": "Los mods están desactivados",
   "Add a mod": "Añadir un mod",
   "Open mods folder": "Abrir carpeta de mods",
-  "AURA": "AURA",
   "Ray tracing without RT cores": "Trazado de rayos sin núcleos RT",
   "Light: skips the ray tracing this card cannot run. Full: every ray in software, more correct and slower. Off: stock.": "Ligero: omite el trazado que esta tarjeta no puede ejecutar. Completo: todos los rayos por software, más correcto y más lento. Desactivado: original.",
   "Light": "Ligero",

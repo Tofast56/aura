@@ -2021,7 +2021,6 @@ export default {
   "Mods are off": "模组已关闭",
   "Add a mod": "添加模组",
   "Open mods folder": "打开模组文件夹",
-  "AURA": "AURA",
   "Ray tracing without RT cores": "无 RT 核心的光线追踪",
   "Light: skips the ray tracing this card cannot run. Full: every ray in software, more correct and slower. Off: stock.": "轻量：跳过此显卡无法运行的光线追踪。完整：所有光线由软件计算，更准确但更慢。关闭：原始行为。",
   "Light": "轻量",

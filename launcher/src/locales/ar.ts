@@ -1832,7 +1832,6 @@ export default {
   "Mods are off": "التعديلات متوقفة",
   "Add a mod": "إضافة تعديل",
   "Open mods folder": "فتح مجلد التعديلات",
-  "AURA": "AURA",
   "Ray tracing without RT cores": "تتبع الأشعة دون نوى RT",
   "Light: skips the ray tracing this card cannot run. Full: every ray in software, more correct and slower. Off: stock.": "خفيف: يتخطى تتبع الأشعة الذي لا تستطيعه هذه البطاقة. كامل: كل شعاع برمجيًا، أدق وأبطأ. إيقاف: السلوك الأصلي.",
   "Light": "خفيف",

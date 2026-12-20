@@ -2074,7 +2074,6 @@ export default {
   "Mods are off": "Моды выключены",
   "Add a mod": "Добавить мод",
   "Open mods folder": "Открыть папку модов",
-  "AURA": "AURA",
   "Ray tracing without RT cores": "Трассировка без RT-ядер",
   "Light: skips the ray tracing this card cannot run. Full: every ray in software, more correct and slower. Off: stock.": "Лёгкий: пропускает трассировку, которую эта карта не тянет. Полный: все лучи программно, точнее и медленнее. Выкл.: как есть.",
   "Light": "Лёгкий",

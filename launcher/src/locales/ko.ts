@@ -2036,7 +2036,6 @@ export default {
   "Mods are off": "모드가 꺼져 있습니다",
   "Add a mod": "모드 추가",
   "Open mods folder": "모드 폴더 열기",
-  "AURA": "AURA",
   "Ray tracing without RT cores": "RT 코어 없이 레이 트레이싱",
   "Light: skips the ray tracing this card cannot run. Full: every ray in software, more correct and slower. Off: stock.": "가벼움: 이 카드가 실행할 수 없는 레이 트레이싱을 건너뜁니다. 전체: 모든 광선을 소프트웨어로, 더 정확하고 느립니다. 끔: 원래 동작.",
   "Light": "가벼움",

@@ -1832,7 +1832,6 @@ export default {
   "Mods are off": "Modlar kapalı",
   "Add a mod": "Mod ekle",
   "Open mods folder": "Mod klasörünü aç",
-  "AURA": "AURA",
   "Ray tracing without RT cores": "RT çekirdeği olmadan ışın izleme",
   "Light: skips the ray tracing this card cannot run. Full: every ray in software, more correct and slower. Off: stock.": "Hafif: bu kartın çalıştıramadığı ışın izlemeyi atlar. Tam: tüm ışınlar yazılımda, daha doğru ve daha yavaş. Kapalı: özgün.",
   "Light": "Hafif",

@@ -1988,7 +1988,6 @@ export default {
   "Mods are off": "MOD はオフです",
   "Add a mod": "MOD を追加",
   "Open mods folder": "MOD フォルダーを開く",
-  "AURA": "AURA",
   "Ray tracing without RT cores": "RTコアなしのレイトレーシング",
   "Light: skips the ray tracing this card cannot run. Full: every ray in software, more correct and slower. Off: stock.": "軽量：このカードで動かないレイトレーシングを省きます。完全：すべてのレイをソフトウェアで処理し、より正確ですが低速です。オフ：元の動作。",
   "Light": "軽量",
