@@ -1,11 +1,11 @@
 use std::{env, fs, path::PathBuf};
 
-include!("../../crates/larp-gpu/src/retired_shaders.rs");
+include!("retired_shaders.rs");
 
 fn emit_shipped_shaders() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let shaders_dir = manifest_dir.join("../../shaders/replace");
-    println!("cargo:rerun-if-changed=../../crates/larp-gpu/src/retired_shaders.rs");
+    println!("cargo:rerun-if-changed=retired_shaders.rs");
     println!("cargo:rerun-if-changed={}", shaders_dir.display());
 
     let mut names: Vec<String> = Vec::new();
