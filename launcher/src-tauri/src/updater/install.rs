@@ -106,6 +106,12 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
 
 include!(concat!(env!("CARGO_MANIFEST_DIR"), "/retired_shaders.rs"));
 
+/// AURA's pack retires nothing; the test asserts that stays true.
+#[cfg(test)]
+pub(super) fn retired_is_empty() -> bool {
+    RETIRED.is_empty()
+}
+
 fn linked(meta: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {

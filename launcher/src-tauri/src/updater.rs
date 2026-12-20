@@ -1510,9 +1510,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let shaders = dir.path().join("shader-replace");
         fs::create_dir(&shaders).unwrap();
-        let retired = ["adc5c689b0552cc2.mesh.dxil", "adc5c689b0552cc2.mesh.views", "adc5c689b0552cc2.mesh.interface"];
+        // AURA's retired list is empty, so nothing a user has is deleted on update.
         let custom = ["notes.txt", "custom.dxil", "0123456789abcdef.pixel.dxil.bak", "not-a-valid-hash.pixel.dxil"];
-        for name in retired.into_iter().chain(custom) {
+        for name in custom {
             fs::write(shaders.join(name), b"old").unwrap();
         }
         let data_dir = dir.path().join("data");
@@ -1553,9 +1553,7 @@ mod tests {
         for name in custom {
             assert_eq!(fs::read(shaders.join(name)).unwrap(), b"old", "{name}");
         }
-        for name in retired {
-            assert!(!shaders.join(name).exists(), "{name}");
-        }
+        assert!(install::retired_is_empty(), "AURA ships no retired shaders");
         assert_eq!(fs::read(&save_file).unwrap(), b"heat_haze=off\n");
         assert!(!dir.path().parent().unwrap().join("escape.txt").exists());
     }
