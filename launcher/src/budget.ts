@@ -6,7 +6,7 @@ type Segment = { id: string; labelKey: string; gb: number; kind: 'base' | 'featu
 type Reason = { key: string; params: string[] }
 export const presetAdvice = 'DLSS preset {0} is demanding on this GPU. Try preset K.'
 const trims = [
-  ['neural_rendering', 'off'], ['ray_reconstruction', 'off'], ['frame_warp', 'off'],
+  ['ray_reconstruction', 'off'],
   ['dlssInt8', 'off'], ['dlssPreset', 'default'], ['texture_detail', '1 level down'],
   ['texture_detail', '2 levels down'], ['frame_generation', 'off'], ['upscaler_mode', 'performance'], ['console', 'series-s'],
 ] as const
@@ -131,21 +131,12 @@ function measure(hw: Hardware | undefined, launch: LaunchOptions, values: Values
   const extra = Math.max(0, round(delta * m.feature_rate))
   if (rr) add('ray_reconstruction', 'Ray Reconstruction',
     m.rr[tier] - (s.dlssInt8 !== 'off' ? m.int8_discount : 0) + extra, 'experimental')
-  if (nvidia && enabled && s.neuralRendering === 'on' && !linux) {
-    const nr = ['25%', '50%', '75%'].includes(s.neuralRenderingScale) ? parseInt(s.neuralRenderingScale) / 100 : 1
-    add('neural_rendering', 'Neural Rendering',
-      m.neural_base + round(m.neural_rate * (out / (m.output_pixels / 1e6)) * nr * nr), 'experimental')
-  }
   // An imported DLSS preference falls back to FSR without changing the saved signature.
   const fallback = !nvidia && s.frameGenerator === 'dlss'
   const multiplier = fallback && ['3x', '4x'].includes(s.frameGeneration) ? '2x' : s.frameGeneration
   const fg = enabled ? m.fg[['2x', '3x', '4x'].indexOf(multiplier)] : 0
   const alternate = fallback || ['fsr', 'xess'].includes(s.frameGenerator)
   if (fg) add('frame_generation', 'Frame generation', fg + (alternate ? m.alternate_generator : 0) + extra, 'feature')
-  if (nvidia && enabled && s.frameWarp === 'on' && (!fg || !alternate)) {
-    add('frame_warp', 'Reflex Frame Warp',
-      (fg ? m.warp_with_fg : m.warp) + Math.max(0, round(delta * m.warp_rate)), 'experimental')
-  }
 
   const over = budget > 0 && estimate >= budget + m.over
   const tight = budget > 0 && estimate + Math.max(Math.floor(budget / m.margin_divisor), m.margin_min) >= budget

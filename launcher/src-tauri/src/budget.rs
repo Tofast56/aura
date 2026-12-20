@@ -102,14 +102,7 @@ fn measure(hw: &Hardware, config: &Config, values: &Values, observed: i64) -> Co
         c.rr,
         "experimental",
     );
-    add(
-        "neural_rendering",
-        "Neural rendering",
-        c.neural,
-        "experimental",
-    );
     add("frame_generation", "Frame generation", c.fg, "feature");
-    add("frame_warp", "Reflex 2 Frame Warp", c.warp, "experimental");
     let memory = model.verdict(c.total(), budget, false);
     let mut flagged_controls = Vec::new();
     let mut reasons = Vec::new();
@@ -190,9 +183,7 @@ fn evaluate(hw: &Hardware, config: &Config, settings: &Values, observed: i64) ->
     let mut actions = Vec::new();
     let mut updated = None;
     for (key, value) in [
-        ("neural_rendering", "off"),
         ("ray_reconstruction", "off"),
-        ("frame_warp", "off"),
         ("dlssInt8", "off"),
         ("dlssPreset", "default"),
         ("texture_detail", "1 level down"),
@@ -295,6 +286,34 @@ mod tests {
                 config.launch.resolution = output;
                 assert_eq!(auto, evaluate_config_fit(&hw, &config, &Values::new()));
             }
+        }
+    }
+
+    #[test]
+    fn hidden_features_never_appear_as_a_segment_or_a_trim() {
+        let mut hw = adapter("GeForce RTX 4070", 12.0);
+        hw.display_width = Some(3840);
+        hw.display_height = Some(2160);
+        let mut config = Config::default();
+        config.launch.console = "series-x".into();
+        config.launch.dlss_preset = "M".into();
+        let values = Values::from([
+            ("ray_reconstruction".into(), "on".into()),
+            ("neural_rendering".into(), "on".into()),
+            ("neural_rendering_scale".into(), "100%".into()),
+            ("frame_warp".into(), "on".into()),
+            ("frame_generation".into(), "4x".into()),
+            ("upscaler_mode".into(), "native".into()),
+            ("texture_detail".into(), "full".into()),
+        ]);
+        let fit = evaluate_config_fit(&hw, &config, &values);
+        for hidden in ["neural_rendering", "frame_warp"] {
+            assert!(
+                !fit.segments.iter().any(|s| s.id == hidden),
+                "{hidden} has no control in AURA"
+            );
+            assert!(!fit.flagged_controls.iter().any(|c| c == hidden));
+            assert!(!fit.trim_actions.iter().any(|a| a.key == hidden));
         }
     }
 

@@ -20,7 +20,7 @@ const config = (launch = {}) => ({
 })
 const ampere = { arch: 'ampere', vendorId: 0x10de, vramBytes: 8 * 2 ** 30 }
 const stacked = {
-  frame_rate: '60', ray_reconstruction: 'on', neural_rendering: 'on', frame_warp: 'on',
+  frame_rate: '60', ray_reconstruction: 'on',
   frame_generation: '4x', upscaler_mode: 'native', texture_detail: 'full',
 }
 
@@ -47,14 +47,27 @@ for (const c of cases) {
   })
 }
 
+test('hidden features never appear as a budget segment or a trim', () => {
+  const hw = { driverVersion: '1.0', gpu: 'NVIDIA GeForce RTX 4070', arch: 'ada', vramBytes: 12 * 2 ** 30 }
+  for (const launch of [{ console: 'series-x' }, { console: 'series-s', resolution: '3840x2160' }]) {
+    const fit = evaluateConfigFit(hw, config(launch), stacked)
+    const ids = fit.segments.map(s => s.id)
+    assert.ok(!ids.includes('neural_rendering'), 'Neural Rendering has no control in AURA')
+    assert.ok(!ids.includes('frame_warp'), 'Reflex Frame Warp has no control in AURA')
+    assert.ok(!fit.flagged_controls.includes('neural_rendering'))
+    assert.ok(!fit.flagged_controls.includes('frame_warp'))
+    const trims = fit.trim_actions.map(a => a.key)
+    assert.ok(!trims.includes('neural_rendering') && !trims.includes('frame_warp'))
+  }
+})
+
 test('trim and undo contain only affected controls and skip inactive features and pinned settings', () => {
   const cfg = config({ console: 'series-x', dlssPreset: 'M' })
   const values = Object.freeze({ ...stacked })
   const fit = evaluateConfigFit(ampere, cfg, values)
-  assert.equal(fit.estimated_gb * 1024, 11076)
-  assert.equal(fit.segments.find(s => s.id === 'neural_rendering').labelKey, 'Neural Rendering')
+  assert.equal(fit.estimated_gb * 1024, 9930)
   assert.deepEqual(fit.trim_actions.map(a => a.key), [
-    'neural_rendering', 'ray_reconstruction', 'frame_warp', 'dlssPreset', 'texture_detail', 'texture_detail', 'frame_generation', 'upscaler_mode',
+    'ray_reconstruction', 'dlssPreset', 'texture_detail', 'texture_detail', 'frame_generation', 'upscaler_mode',
   ])
   const { apply, undo } = trimEdits(cfg, values, fit.trim_actions)
   assert.deepEqual(apply.launch, { dlssPreset: 'default' })
@@ -67,7 +80,6 @@ test('trim and undo contain only affected controls and skip inactive features an
   for (const edit of [apply, undo]) assert.ok(!('frame_rate' in edit.settings))
   const linux = { ...cfg, linux: { pins: { frame_generation: '3x', upscaler_mode: 'quality' } } }
   const pinned = evaluateConfigFit(ampere, linux, values)
-  assert.ok(!pinned.segments.some(s => s.id === 'neural_rendering'))
   assert.equal(pinned.segments.find(s => s.id === 'frame_generation').gb * 1024, 620)
   assert.ok(!pinned.trim_actions.some(a => a.key in linux.linux.pins))
   const off = evaluateConfigFit(ampere, cfg, { ...values, upscaler: 'off', frame_generation: 'off' })
@@ -126,9 +138,6 @@ test('the pool split, override rounding and render scales use integer MiB', () =
   assert.equal(cost({ cardBudget: 10240, keptMipsMb: 416 }, {}), 6141)
   assert.equal(cost({ cardBudget: 10240, streamBudget: 3972 }, {}), 6148)
   assert.equal(cost({}, { upscaler: 'off', scaling_mode: '1/1' }), 6450)
-  for (const [scale, delta] of [['100%', 420], ['75%', 350], ['50%', 300], ['25%', 270]]) {
-    assert.equal(cost({}, { neural_rendering: 'on', neural_rendering_scale: scale }), 6150 + delta)
-  }
   for (const upscaler of ['dlss', 'fsr', 'xess']) {
     assert.equal(cost({}, { upscaler, upscaler_mode: 'ultra performance' }), 5970)
     assert.equal(cost({}, { upscaler, upscaler_mode: 'native' }), upscaler === 'dlss' ? 6450 : 6150)
@@ -243,7 +252,8 @@ test('a new over-budget edit offers a second trim and Undo restores only that tr
   app.handleFitAction('trim-fit')
   assert.equal(app.currentFit().verdict, 'tight')
   assert.match(app.renderFitHint(), /undo-fit/)
-  app.values.neural_rendering = 'on'
+  app.values.bvh_quality = 'ultra'
+  app.values.vehicle_max_texture_quality = 'ultra'
   assert.equal(app.currentFit().verdict, 'over')
   const before = structuredClone(app.values)
   assert.match(app.renderFitHint(), /trim-fit/)
@@ -524,14 +534,16 @@ test('Auto with Ultrawide shows and budgets the native display size', () => {
 test('Series S at Max FPS still offers granular Trim and Undo when over budget', () => {
   const app = fixture()
   app.config = config()
-  app.config.launch.cardBudget = 6100
-  app.values = { neural_rendering: 'on', ray_reconstruction: 'on' }
+  app.config.launch.cardBudget = 5900
   app.applyGraphicsPreset('max-fps')
+  // Frame generation and ray reconstruction are outside the preset's own settings,
+  // so a trim of them leaves the Max FPS preset matched.
+  Object.assign(app.values, { ray_reconstruction: 'on', frame_generation: '4x' })
   const original = { ...app.values }
   assert.equal(app.currentFit().verdict, 'over')
   assert.match(app.renderFitHint(), /trim-fit/)
   app.handleFitAction('trim-fit')
-  assert.deepEqual({ ...app.writes.at(-1) }, { neural_rendering: 'off' })
+  assert.deepEqual({ ...app.writes.at(-1) }, { ray_reconstruction: 'off' })
   assert.notEqual(app.currentFit().verdict, 'over')
   assert.equal(app.activeConsoleProfile(), 'series-s')
   assert.equal(app.graphicsPresets().find(app.matchesPreset).id, 'max-fps')
