@@ -70,8 +70,9 @@ struct Package {
 }
 
 impl Package {
+    /// AURA has no neural-rendering package: the layer has no `dlss/nr` module.
     fn is_nr(&self) -> bool {
-        matches!(self.id, "dlss-nr" | "dlss-nr-compat")
+        false
     }
 
     fn download_limit(&self) -> u64 {
@@ -798,11 +799,7 @@ fn prepare_dir(root: &Path, package: &Package) -> Result<(PathBuf, Option<File>)
         );
         // Also reject a link in the opposite direction, from the other
         // package to this otherwise ordinary directory.
-        let other = root.join(if package.id == "dlss-nr" {
-            "dlss-nr-compat"
-        } else {
-            "dlss"
-        });
+        let other = root.join("dlss");
         ensure!(
             !other.try_exists()? || !same_file::is_same_file(&dir, other)?,
             "Neural Rendering requires separate runtime directories"
