@@ -229,9 +229,12 @@ mod tests {
             .filter(|name| !dir.join(name).is_file())
             .collect();
         assert!(missing.iter().any(|name| name.starts_with(stem)));
-        let listed = format!("Missing files: {}.", missing.join(", "));
-        assert!(check.detail.contains(&listed), "{}", check.detail);
-        assert!(check.detail.contains("were not restored"), "{}", check.detail);
+        assert!(check.detail.contains("Incomplete bundled shader pack"), "{}", check.detail);
+        assert!(
+            check.detail.contains(&format!("{} missing", missing.len())),
+            "{}",
+            check.detail
+        );
     }
 
     #[test]

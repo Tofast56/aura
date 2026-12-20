@@ -44,6 +44,11 @@ fn basic() -> Env {
         ("LARP_DATA_DIR", "@/profile"),
         ("LARP_GAME_DIR", "@/game $ 雪"),
         ("LARP_SHADER_REPLACE", "@/shader-replace"),
+        // AURA's own four fields default on: soft ray tracing, interior light,
+        // automatic detail and the small-stream keep.
+        ("LARP_SOFT_RT", "1"),
+        ("LARP_DYN_LOD", "15,19,0.25,0.75"),
+        ("LARP_STREAM_KEEP_SMALL", "128"),
     ])
 }
 

@@ -1568,7 +1568,8 @@ mod tests {
             "https://objects.githubusercontent.com/abc/aura-win64.zip"
         ));
         assert!(!allowed_update_url("http://github.com/Tofast56/aura"));
-        assert!(allowed_update_url(
+        // The mirror that used to serve these is gone: only Tofast56/aura counts.
+        assert!(!allowed_update_url(
             "https://git.gtahub.st/attachments/0b5a598c-ceb8-453a-b96b-795148bcf850"
         ));
         assert!(!allowed_update_url("https://git.gtahub.st.evil.example/x.zip"));

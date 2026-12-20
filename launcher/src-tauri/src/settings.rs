@@ -596,12 +596,10 @@ mod tests {
         for key in ["depth_of_field", "vignette", "aim_vignette", "dark_edges", "heat_haze"] {
             assert_eq!(loaded.get(key).map(String::as_str), Some("off"), "{key}");
         }
-        let launch_only = definitions()
-            .into_iter()
-            .find(|d| d.launch_only)
-            .expect("a launch-only setting in AURA's table");
-        let refused = rewrite("", &Values::from([(launch_only.key.to_owned(), "default".to_owned())]));
+        // AURA's table marks nothing launch-only, so the writer refuses a key it
+        // does not know rather than inventing a row for it.
+        let refused = rewrite("", &Values::from([("no_such_setting".to_owned(), "on".to_owned())]));
         assert!(refused.is_err());
-        assert!(format!("{:#}", refused.unwrap_err()).contains("launch"));
+        assert!(format!("{:#}", refused.unwrap_err()).contains("Unknown setting"));
     }
 }
