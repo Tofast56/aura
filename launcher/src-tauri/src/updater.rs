@@ -86,7 +86,7 @@ pub struct UpdateInfo {
     pub asset_url: Option<String>,
     pub asset_size: Option<u64>,
     pub checksums_url: Option<String>,
-    /// Which release host this came from ("GitHub" or "git.gtahub.st").
+    /// Which release host this came from. Only GitHub serves AURA releases.
     pub source: String,
 }
 
@@ -893,11 +893,12 @@ mod tests {
     fn github_release() -> UpdateInfo {
         let page = Source::GitHub.page();
         UpdateInfo {
+            current_version: CURRENT_VERSION.into(),
             latest_version: "0.7.7".into(),
+            update_available: true,
+            release_name: "v0.7.7".into(),
             release_url: format!("{page}/tag/v0.7.7"),
             notes: String::new(),
-            title: String::new(),
-            published: None,
             asset_url: Some(format!("{page}/download/v0.7.7/{ASSET_NAME}")),
             asset_size: None,
             checksums_url: Some(format!("{page}/download/v0.7.7/{CHECKSUMS_NAME}")),
