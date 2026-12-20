@@ -600,7 +600,7 @@ mod tests {
             .into_iter()
             .find(|d| d.launch_only)
             .expect("a launch-only setting in AURA's table");
-        let refused = rewrite("", &Values::from([(launch_only.key, "default".into())]));
+        let refused = rewrite("", &Values::from([(launch_only.key.to_owned(), "default".to_owned())]));
         assert!(refused.is_err());
         assert!(format!("{:#}", refused.unwrap_err()).contains("launch"));
     }
