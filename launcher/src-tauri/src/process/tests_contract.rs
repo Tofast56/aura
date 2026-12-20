@@ -55,6 +55,11 @@ fn shared() -> Env {
         ("LARP_RT", "hardware"),
         ("LARP_ULTRAWIDE", "0"),
         ("LARP_XESS_PATH", "@/xess"),
+        // AURA's own fields default on: soft ray tracing, automatic detail and the
+        // small-stream keep ride along with every action.
+        ("LARP_SOFT_RT", "1"),
+        ("LARP_DYN_LOD", "15,19,0.25,0.75"),
+        ("LARP_STREAM_KEEP_SMALL", "128"),
     ]);
     env
 }
@@ -62,11 +67,6 @@ fn shared() -> Env {
 fn play() -> Env {
     let mut env = shared();
     env.extend([
-        // AURA's own fields default on and are sent with a Play, not with a
-        // preparation run.
-        ("LARP_SOFT_RT", "1"),
-        ("LARP_DYN_LOD", "15,19,0.25,0.75"),
-        ("LARP_STREAM_KEEP_SMALL", "128"),
         ("LARP_DS_TRIGGER_STRENGTH", "strong"),
         ("LARP_LAZY_PIPELINES", "0"),
         ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
@@ -247,7 +247,6 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         ("LARP_OVERLAY_THEME", "ember;accent=#abcdef"),
         ("LARP_OWNED", "9PN4LLBR8RCH,9PLVSSH8849X"),
         ("LARP_PERF_OVERLAY", "1"),
-        ("LARP_RAIN_FIX", "1"),
         ("LARP_SUBRENDER_WORKERS", "5"),
         ("LARP_VSYNC", "1"),
         ("LARP_WEATHER_FIX", "1"),
@@ -572,12 +571,6 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                     .chain(SETTINGS.iter().filter_map(|def| def.env))
                     .map(|key| (key.to_owned(), None))
                     .collect();
-                if kind != Kind::Play {
-                    // The aura fields ride along with a launch only.
-                    for key in ["LARP_SOFT_RT", "LARP_DYN_LOD", "LARP_STREAM_KEEP_SMALL"] {
-                        expected.remove(key);
-                    }
-                }
                 expected.extend(
                     set.into_iter()
                         .map(|(key, value)| (key.to_owned(), Some(expand(root, value)))),
