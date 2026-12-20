@@ -44,11 +44,6 @@ fn basic() -> Env {
         ("LARP_DATA_DIR", "@/profile"),
         ("LARP_GAME_DIR", "@/game $ 雪"),
         ("LARP_SHADER_REPLACE", "@/shader-replace"),
-        // AURA's own four fields default on: soft ray tracing, interior light,
-        // automatic detail and the small-stream keep.
-        ("LARP_SOFT_RT", "1"),
-        ("LARP_DYN_LOD", "15,19,0.25,0.75"),
-        ("LARP_STREAM_KEEP_SMALL", "128"),
     ])
 }
 
@@ -67,6 +62,11 @@ fn shared() -> Env {
 fn play() -> Env {
     let mut env = shared();
     env.extend([
+        // AURA's own fields default on and are sent with a Play, not with a
+        // preparation run.
+        ("LARP_SOFT_RT", "1"),
+        ("LARP_DYN_LOD", "15,19,0.25,0.75"),
+        ("LARP_STREAM_KEEP_SMALL", "128"),
         ("LARP_DS_TRIGGER_STRENGTH", "strong"),
         ("LARP_LAZY_PIPELINES", "0"),
         ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
@@ -572,6 +572,12 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                     .chain(SETTINGS.iter().filter_map(|def| def.env))
                     .map(|key| (key.to_owned(), None))
                     .collect();
+                if kind != Kind::Play {
+                    // The aura fields ride along with a launch only.
+                    for key in ["LARP_SOFT_RT", "LARP_DYN_LOD", "LARP_STREAM_KEEP_SMALL"] {
+                        expected.remove(key);
+                    }
+                }
                 expected.extend(
                     set.into_iter()
                         .map(|(key, value)| (key.to_owned(), Some(expand(root, value)))),
