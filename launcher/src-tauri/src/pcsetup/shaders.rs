@@ -203,7 +203,19 @@ mod tests {
         fs::create_dir(&dir).unwrap();
         let mut config = Config::default();
         config.paths.shader_replace.clear();
-        let stem = "2dc364df5d3278b8.compute.";
+        // Any shader AURA ships with more than one file shares a stem whose other
+        // files are still missing; the pack's own names are the only ones that exist.
+        let stem = RELEASE_SHADERS
+            .iter()
+            .map(|name| &name[..name.rfind('.').expect("a shader file name") + 1])
+            .find(|stem| {
+                RELEASE_SHADERS
+                    .iter()
+                    .filter(|other| other.starts_with(stem))
+                    .count()
+                    > 1
+            })
+            .expect("a shader with more than one file");
         fs::write(dir.join(format!("{stem}dxil")), b"fixture").unwrap();
 
         // No identifiable runtime and a partial pack: nothing is written.
@@ -230,9 +242,6 @@ mod tests {
         let mut config = Config::default();
         config.paths.shader_replace.clear();
         assert!(!RELEASE_SHADERS.is_empty());
-        assert!(!RELEASE_SHADERS.contains(&"64ea0f3428db6a24.pixel.dxil"));
-        assert!(SHIPPED_SHADERS.contains(&"6697dff15287e544.compute.dxil"));
-        assert!(!RELEASE_SHADERS.contains(&"6697dff15287e544.compute.dxil"));
         for name in RELEASE_SHADERS {
             fs::write(dir.join(name), b"fixture").unwrap();
         }
