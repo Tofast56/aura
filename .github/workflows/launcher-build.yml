@@ -1,0 +1,65 @@
+name: Launcher build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Toolchain
+        shell: pwsh
+        run: |
+          rustup show
+          rustup target add x86_64-pc-windows-msvc
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: pnpm
+        shell: pwsh
+        run: npm install --global pnpm@11.21.0
+      # The same gate check.yml runs: runtime tests, launcher UI tests and build, launcher crate tests.
+      - name: Checks
+        shell: pwsh
+        run: .\scripts\check.ps1
+      # The launcher's version is the engine's, taken at build time rather than kept in a
+      # constant that can drift away from it.
+      - name: Version from the engine
+        shell: pwsh
+        run: |
+          $v = (Select-String -LiteralPath 'Cargo.toml' -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if (-not $v) { throw 'No workspace version in Cargo.toml.' }
+          Write-Host "engine version $v"
+          $tauri = 'launcher/src-tauri/tauri.conf.json'
+          [regex]::new('"version":\s*"[^"]+"').Replace((Get-Content -Raw $tauri), "`"version`": `"$v`"", 1) |
+            Set-Content -NoNewline -LiteralPath $tauri
+          $pkg = 'launcher/package.json'
+          [regex]::new('"version":\s*"[^"]+"').Replace((Get-Content -Raw $pkg), "`"version`": `"$v`"", 1) |
+            Set-Content -NoNewline -LiteralPath $pkg
+          $toml = 'launcher/src-tauri/Cargo.toml'
+          [regex]::new('(?m)^(version\s*=\s*")[^"]+(")').Replace((Get-Content -Raw $toml), "`${1}$v`${2}", 1) |
+            Set-Content -NoNewline -LiteralPath $toml
+          $lock = 'launcher/src-tauri/Cargo.lock'
+          [regex]::new('(name = "larp-launcher"\r?\nversion = ")[^"]+(")').Replace((Get-Content -Raw $lock), "`${1}$v`${2}", 1) |
+            Set-Content -NoNewline -LiteralPath $lock
+      - name: Build the package
+        shell: pwsh
+        run: .\scripts\build-release.ps1 -SkipInstaller -AllowDirty
+      - name: Show what was packaged
+        shell: pwsh
+        run: |
+          Get-ChildItem dist | Select-Object Name, Length
+          Get-FileHash dist\aura-win64.zip -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-win64
+          path: dist/aura-win64.zip
+          if-no-files-found: error
+          retention-days: 30
