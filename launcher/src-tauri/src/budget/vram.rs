@@ -302,16 +302,8 @@ impl Model {
                     0
                 };
         }
-        if nvidia && enabled && s.neural_rendering == "on" && !cfg!(target_os = "linux") {
-            let nr = match s.neural_rendering_scale.as_str() {
-                "25%" => 0.25,
-                "50%" => 0.5,
-                "75%" => 0.75,
-                _ => 1.0,
-            };
-            c.neural = self.neural_base
-                + (self.neural_rate * (out / (self.output_pixels / 1e6)) * nr * nr).round() as i64;
-        }
+        // AURA's settings table has no Neural Rendering row, so this cost is never
+        // incurred here and the budget view never shows it.
         // An imported DLSS preference resolves to Auto (FSR) at most 2x.
         let imported_dlss = !nvidia && s.frame_generator == "dlss";
         let alternate = imported_dlss || matches!(s.frame_generator.as_str(), "fsr" | "xess");
@@ -328,14 +320,7 @@ impl Model {
                     0
                 };
         }
-        if nvidia && enabled && s.frame_warp == "on" && (c.fg == 0 || !alternate) {
-            c.warp = if c.fg > 0 {
-                self.warp_with_fg
-            } else {
-                self.warp
-            };
-            c.warp += (delta * self.warp_rate).round().max(0.0) as i64;
-        }
+        // Likewise Frame Warp: no AURA control, no cost, no budget row.
         c
     }
 }

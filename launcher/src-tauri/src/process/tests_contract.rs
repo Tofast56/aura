@@ -315,7 +315,7 @@ fn prepare_and_legacy_translate_argv_and_environment() {
             &["translate", "@/game $ 雪", "--pipelines"],
             basic(),
         ),
-        ("fast", true, &["translate", "@/game $ 雪"], basic()),
+        ("fast", true, &["translate", "@/game $ 雪", "--pipelines"], basic()),
     ] {
         config.launch.prepare_mode = mode.into();
         assert_command(
@@ -563,7 +563,9 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                 config.launch.prepare_mode = mode.into();
                 let mut expected: BTreeMap<_, _> = MANAGED_LARP_ENV_KEYS
                     .iter()
-                    .map(|key| ((*key).to_owned(), None))
+                    .copied()
+                    .chain(SETTINGS.iter().filter_map(|def| def.env))
+                    .map(|key| (key.to_owned(), None))
                     .collect();
                 expected.extend(
                     set.into_iter()

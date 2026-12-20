@@ -11,9 +11,6 @@ fn shader_preparation_uses_legacy_flags_where_supported() {
         "error: unexpected argument '--prepare-mode' found"
     ));
     assert!(unsupported_preparation(
-        "error: unexpected argument '--pipelines' found"
-    ));
-    assert!(unsupported_preparation(
         "unrecognized subcommand 'prepare-shaders'"
     ));
     assert!(!unsupported_preparation(

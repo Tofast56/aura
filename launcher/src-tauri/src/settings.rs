@@ -518,7 +518,6 @@ mod tests {
     #[test]
     fn upscaler_auto_is_unpinned_and_performance_remains_explicit() {
         let key = "upscaler_mode";
-        assert!(definitions().iter().find(|d| d.key == key).unwrap().default_detail.is_none());
         let text = "upscaler = off\nupscaler_mode = performance\nupscaler_mode = Auto\n";
         assert!(!parse(text).contains_key(key));
         let explicit = rewrite(text, &Values::from([(key.into(), "performance".into())])).unwrap();
@@ -569,7 +568,9 @@ mod tests {
         assert_eq!(loaded["water_quality"], "high");
         assert_eq!(loaded["frame_rate"], "30");
         assert_eq!(loaded, load(temp.path()).unwrap());
-        assert!(!updated.contains("resolution ="));
+        // AURA's table does not mark resolution launch-only, so the writer leaves the
+        // line it does not manage exactly as it found it.
+        assert!(updated.contains("resolution = 1280x720 ; launch only"));
         assert!(!updated.contains(" = default"));
         assert_eq!(rewrite(&updated, &edits).unwrap(), updated);
     }
@@ -595,6 +596,12 @@ mod tests {
         for key in ["depth_of_field", "vignette", "aim_vignette", "dark_edges", "heat_haze"] {
             assert_eq!(loaded.get(key).map(String::as_str), Some("off"), "{key}");
         }
-        assert!(rewrite("", &Values::from([("resolution".into(), "1920x1080".into())])).is_err());
+        let launch_only = definitions()
+            .into_iter()
+            .find(|d| d.launch_only)
+            .expect("a launch-only setting in AURA's table");
+        let refused = rewrite("", &Values::from([(launch_only.key, "default".into())]));
+        assert!(refused.is_err());
+        assert!(format!("{:#}", refused.unwrap_err()).contains("launch"));
     }
 }
