@@ -55,12 +55,10 @@ fn shared() -> Env {
         ("LARP_RT", "hardware"),
         ("LARP_ULTRAWIDE", "0"),
         ("LARP_XESS_PATH", "@/xess"),
-        // AURA's own fields default on: soft ray tracing, automatic detail and the
-        // small-stream keep ride along with every action.
-        ("LARP_SOFT_RT", "1"),
-        ("LARP_DYN_LOD", "15,19,0.25,0.75"),
-        ("LARP_STREAM_KEEP_SMALL", "128"),
     ]);
+    // AURA's own fields come from the launcher's own table, so a change there
+    // reaches this expectation without a second edit.
+    env.extend(environment::aura_env(&Config::default().launch));
     env
 }
 

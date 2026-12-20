@@ -66,6 +66,39 @@ pub(super) fn overlay_theme_env(theme: &config::Theme) -> String {
 /// launcher's settings. The settings page's own launch keys (`SETTINGS` entries with an `env`,
 /// such as `LARP_RESOLUTION`) are managed too, through [`is_managed_larp_env`].
 #[cfg(windows)]
+/// AURA's four fields as the engine reads them: one table, so the code and the
+/// tests that pin this contract cannot drift apart.
+pub(super) fn aura_env(launch: &LaunchOptions) -> Vec<(&'static str, &'static str)> {
+    let mut out = Vec::new();
+    // `light` keeps the walks the title already makes and drops the programs
+    // translated with host queries; `full` also answers every node test as a miss
+    // and marches the voxel grid for the shadow walks; `off` sets none of them,
+    // which is stock AURA's behaviour.
+    match launch.aura_ray_tracing.as_str() {
+        "full" => out.extend([
+            ("LARP_SOFT_RT", "1"),
+            ("LARP_SOFT_RT_MISS", "1"),
+            ("LARP_SOFT_RT_VOXELS", "1"),
+        ]),
+        "off" => {}
+        _ => out.push(("LARP_SOFT_RT", "1")),
+    }
+    // Unset means on: the estimate keeps the engine's own share, and `0` turns it off.
+    if !launch.aura_interior_light {
+        out.push(("LARP_AMBIENT", "0"));
+    }
+    // `low,high,min,max`, the shape the engine documents; unset turns it off.
+    if launch.aura_auto_detail {
+        out.push(("LARP_DYN_LOD", "15,19,0.25,0.75"));
+    }
+    // MB: categories at most this large keep their own budget when the stream budget
+    // is lowered. Unset keeps none.
+    if launch.aura_keep_small {
+        out.push(("LARP_STREAM_KEEP_SMALL", "128"));
+    }
+    out
+}
+
 pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_LOG",
     "LARP_GAME_DIR",
@@ -516,29 +549,8 @@ fn build_for_adapter(
     // drops the programs translated with host queries; `full` also answers every node
     // test as a miss and marches the voxel grid for the shadow walks; `off` sets none
     // of them, which is stock AURA's behaviour.
-    match launch.aura_ray_tracing.as_str() {
-        "full" => {
-            child.env("LARP_SOFT_RT", "1");
-            child.env("LARP_SOFT_RT_MISS", "1");
-            child.env("LARP_SOFT_RT_VOXELS", "1");
-        }
-        "off" => {}
-        _ => {
-            child.env("LARP_SOFT_RT", "1");
-        }
-    }
-    // Unset means on: the estimate keeps the engine's own share, and `0` turns it off.
-    if !launch.aura_interior_light {
-        child.env("LARP_AMBIENT", "0");
-    }
-    // `low,high,min,max`, the shape the engine documents; unset turns it off.
-    if launch.aura_auto_detail {
-        child.env("LARP_DYN_LOD", "15,19,0.25,0.75");
-    }
-    // MB: categories at most this large keep their own budget when the stream budget
-    // is lowered. Unset keeps none.
-    if launch.aura_keep_small {
-        child.env("LARP_STREAM_KEEP_SMALL", "128");
+    for (key, value) in aura_env(launch) {
+        child.env(key, value);
     }
     // DualSense: left unset when on, so they turn on only while a PlayStation
     // pad is connected (`1` would force the PS5 rumble curve on Xbox pads too).
