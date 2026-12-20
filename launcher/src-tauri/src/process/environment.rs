@@ -68,7 +68,7 @@ pub(super) fn overlay_theme_env(theme: &config::Theme) -> String {
 #[cfg(windows)]
 /// AURA's four fields as the engine reads them: one table, so the code and the
 /// tests that pin this contract cannot drift apart.
-pub(super) fn aura_env(launch: &LaunchOptions) -> Vec<(&'static str, &'static str)> {
+pub(super) fn aura_env(launch: &crate::config::LaunchOptions) -> Vec<(&'static str, &'static str)> {
     let mut out = Vec::new();
     // `light` keeps the walks the title already makes and drops the programs
     // translated with host queries; `full` also answers every node test as a miss
