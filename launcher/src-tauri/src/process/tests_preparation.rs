@@ -2,11 +2,16 @@ use super::*;
 
 #[test]
 fn shader_preparation_uses_legacy_flags_where_supported() {
+    // AURA's CLI has no --prepare-mode: every preparation asks for the full
+    // pipeline build, whatever the launcher's mode is set to.
     assert_eq!(prepare_args("full"), ["--pipelines"]);
-    assert!(prepare_args("fast").is_empty());
-    assert_eq!(prepare_args("balanced"), ["--prepare-mode", "balanced"]);
+    assert_eq!(prepare_args("fast"), ["--pipelines"]);
+    assert_eq!(prepare_args("balanced"), ["--pipelines"]);
     assert!(unsupported_preparation(
         "error: unexpected argument '--prepare-mode' found"
+    ));
+    assert!(unsupported_preparation(
+        "error: unexpected argument '--pipelines' found"
     ));
     assert!(unsupported_preparation(
         "unrecognized subcommand 'prepare-shaders'"

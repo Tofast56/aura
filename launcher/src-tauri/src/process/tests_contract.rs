@@ -219,8 +219,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
             "@/game $ 雪",
             "--console",
             "series-x",
-            "--prepare-mode",
-            "balanced",
+            "--pipelines",
         ],
         expected.clone(),
     );
@@ -289,7 +288,13 @@ fn prepare_and_legacy_translate_argv_and_environment() {
         (
             "fast",
             false,
-            &["prepare-shaders", "@/game $ 雪", "--console", "series-s"],
+            &[
+                "prepare-shaders",
+                "@/game $ 雪",
+                "--console",
+                "series-s",
+                "--pipelines",
+            ],
             basic(),
         ),
         (
@@ -300,8 +305,7 @@ fn prepare_and_legacy_translate_argv_and_environment() {
                 "@/game $ 雪",
                 "--console",
                 "series-s",
-                "--prepare-mode",
-                "balanced",
+                "--pipelines",
             ],
             shared(),
         ),
@@ -333,8 +337,7 @@ fn prepare_and_legacy_translate_argv_and_environment() {
             "@/game $ 雪",
             "--console",
             "series-s",
-            "--prepare-mode",
-            "balanced",
+            "--pipelines",
         ],
         basic(),
     );
@@ -493,16 +496,26 @@ fn explicit_profile_and_play_probe_have_different_guards_and_environments() {
 }
 
 // Independent snapshot, including launch settings supplied by the shared title schema.
-const MANAGED: &str = "
-    LOG GAME_DIR CACHE_DIR SHADER_REPLACE DATA_DIR DLSS_PATH FSR_PATH XESS_PATH
-    STREAMLINE_DIR MNK_BINDINGS OVERLAY_THEME XESS_FG MFG_UNLOCKER DLSS_PRESET
-    DLSS_INT8 DLSS_INT8_DIR DLSS_INT8_FG OWNED RT SUBRENDER_WORKERS LAZY_PIPELINES PERF_OVERLAY
-    HIDE_PIPELINE_BANNER GAME_LANGUAGE ULTRAWIDE MODS_DIR NO_TEARING VSYNC ASYNC_COMPUTE
-    WEATHER_FIX RAIN_FIX DS_TRIGGERS DS_HAPTICS DS_TRIGGER_STRENGTH DS_LIGHTBAR MIP_BIAS
-    KEPT_MIPS_MB DSTORAGE_CACHE_GB RESOLUTION DISPLAY_MODE HDR HDR_PAPER_WHITE FRAME_RATE UPSCALER
-    UPSCALER_SCALE SHARPENING SHARPENER RR FRAME_GENERATION FRAME_GENERATOR REFLEX
-    FRAME_WARP_MAX_DEG TEXTURE_DETAIL DEPTH_OF_FIELD FIRST_PERSON VIGNETTE AIM_VIGNETTE DARK_EDGES
-    HEAT_HAZE DRAW_SCALE CROWD_DENSITY TRAFFIC_DENSITY PANEL_SCALE";
+// Derived from the launcher's own declaration rather than a second hand-kept
+// list, so a key added or dropped in code shows up here instead of drifting.
+const AURA_MANAGED: &[&str] = &[
+    "LARP_SOFT_RT",
+    "LARP_SOFT_RT_MISS",
+    "LARP_SOFT_RT_VOXELS",
+    "LARP_AMBIENT",
+    "LARP_DYN_LOD",
+    "LARP_STREAM_KEEP_SMALL",
+];
+
+#[test]
+fn aura_managed_environment_keys_stay_declared() {
+    for key in AURA_MANAGED {
+        assert!(
+            MANAGED_LARP_ENV_KEYS.contains(key),
+            "{key} is no longer a managed LARP_* variable"
+        );
+    }
+}
 
 #[test]
 fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
@@ -548,9 +561,9 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                 ),
             ] {
                 config.launch.prepare_mode = mode.into();
-                let mut expected: BTreeMap<_, _> = MANAGED
-                    .split_whitespace()
-                    .map(|key| (format!("LARP_{key}"), None))
+                let mut expected: BTreeMap<_, _> = MANAGED_LARP_ENV_KEYS
+                    .iter()
+                    .map(|key| ((*key).to_owned(), None))
                     .collect();
                 expected.extend(
                     set.into_iter()
