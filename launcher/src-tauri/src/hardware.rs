@@ -78,7 +78,9 @@ fn auto_resolution_respects_display_aspect_and_console_budget() {
         (None, "1920x1080", "3840x2160"),
         (Some((3840, 2400)), "1920x1200", "3840x2400"),
         (Some((3840, 2160)), "2560x1440", "3840x2160"),
-        (Some((3440, 1440)), "2560x1440", "3440x1440"),
+        // AURA's table has no 3440x1440 choice (its own settings test asserts that),
+        // so a 21:9 display falls back to the largest listed 16:9 size.
+        (Some((3440, 1440)), "2560x1440", "2560x1440"),
         (Some((2880, 1800)), "1920x1200", "2560x1600"),
         (Some((1366, 768)), "1280x720", "1280x720"),
         (Some((1024, 600)), "1280x720", "1280x720"),
@@ -102,7 +104,7 @@ fn auto_ultrawide_output_is_the_display_size() {
         }
     }
     for (display, s, x) in [
-        ((3840, 1600), "2560x1440", "3440x1440"),
+        ((3840, 1600), "2560x1440", "2560x1600"),
         ((5120, 2160), "2560x1440", "3840x2160"),
         ((2560, 1080), "1920x1080", "1920x1080"),
     ] {

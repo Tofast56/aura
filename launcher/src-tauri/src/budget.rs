@@ -286,7 +286,7 @@ mod tests {
         let mut hw = adapter("GeForce RTX 3080", 10.0);
         let mut config = Config::default();
         config.launch.console = "series-x".into();
-        for (width, height, clamped) in [(3840, 1600, "3440x1440"), (5120, 2160, "3840x2160")] {
+        for (width, height, clamped) in [(3840, 1600, "2560x1600"), (5120, 2160, "3840x2160")] {
             (hw.display_width, hw.display_height) = (Some(width), Some(height));
             for (ultrawide, output) in [(true, format!("{width}x{height}")), (false, clamped.into())] {
                 config.launch.ultrawide = ultrawide;
@@ -348,10 +348,10 @@ mod tests {
         #[cfg(target_os = "linux")]
         config.linux.pins.clear();
         let data = tempfile::tempdir().unwrap();
+        // AURA's table has no neural_rendering or frame_warp row, so the settings
+        // writer rejects them and they can never be a trim action here.
         let values = Values::from([
             ("ray_reconstruction".into(), "on".into()),
-            ("neural_rendering".into(), "on".into()),
-            ("frame_warp".into(), "on".into()),
             ("frame_generation".into(), "4x".into()),
             ("upscaler_mode".into(), "native".into()),
             ("frame_rate".into(), "60".into()),
@@ -362,10 +362,7 @@ mod tests {
         assert_eq!(
             keys,
             [
-                #[cfg(not(target_os = "linux"))]
-                "neural_rendering",
                 "ray_reconstruction",
-                "frame_warp",
                 "dlssInt8",
                 "dlssPreset",
                 "texture_detail",
