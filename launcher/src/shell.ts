@@ -152,7 +152,7 @@ function getTopbarSubtitle(): string {
     case 'Mods':
       return t('Changes apply the next time you play.')
     case 'Saves':
-      return t('VODKA backs up your saves before every import or update.')
+      return t('AURA backs up your saves before every import or update.')
     case 'Logs':
       return ''
   }
@@ -989,7 +989,7 @@ function mountShell(): void {
       </div>
 
       <header class="top" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region>${brandMark}<b data-tauri-drag-region>VODKA</b></div>
+        <div class="brand" data-tauri-drag-region>${brandMark}<b data-tauri-drag-region>AURA</b></div>
         <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
           ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
@@ -999,13 +999,13 @@ function mountShell(): void {
         </nav>
         <div class="grow" data-tauri-drag-region></div>
         <div class="rail-links">
-          <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" aria-label="${tx('Join Fluxer')}" title="${tx('Join the VODKA server on Fluxer')}">
+          <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" aria-label="${tx('Join Fluxer')}" title="${tx('Join the AURA server on Fluxer')}">
             <span class="rail-link-icon">${icons.fluxer}</span>
-            <span class="rail-link-text"><strong>${tx('Join Fluxer')}</strong><small>${tx('VODKA community')}</small></span>
+            <span class="rail-link-text"><strong>${tx('Join Fluxer')}</strong><small>${tx('AURA community')}</small></span>
           </button>
-          <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" aria-label="${tx('Support VODKA')}" title="${tx('Support VODKA on Ko-fi')}">
+          <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" aria-label="${tx('Support AURA')}" title="${tx('Support AURA on Ko-fi')}">
             <span class="rail-link-icon">${icons.kofi}</span>
-            <span class="rail-link-text"><strong>${tx('Support VODKA')}</strong><small>${tx('Buy me a Ko-fi')}</small></span>
+            <span class="rail-link-text"><strong>${tx('Support AURA')}</strong><small>${tx('Buy me a Ko-fi')}</small></span>
           </button>
         </div>
       </header>
