@@ -45,6 +45,9 @@ fn basic() -> Env {
         ("LARP_GAME_DIR", "@/game $ 雪"),
         ("LARP_SHADER_REPLACE", "@/shader-replace"),
     ]);
+    // AURA's own fields come from the launcher's own table, so a change there
+    // reaches this expectation without a second edit.
+    env.extend(environment::aura_env(&Config::default().launch));
     env
 }
 
