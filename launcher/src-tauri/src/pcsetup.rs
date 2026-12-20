@@ -89,28 +89,7 @@ fn bundled_fingerprint(dir: &Path) -> Result<String> {
     shader_fingerprint(dir, &bundled_names())
 }
 
-// The v0.7.1 updater copied the new DXIL but skipped these declarations.
-// Keep this migration limited to the files that updater could have missed.
-macro_rules! promoted_sidecars {
-    (@file $name:expr) => {
-        ($name, include_bytes!(concat!("../../../shaders/replace/", $name)))
-    };
-    ($($stem:literal),+ $(,)?) => {
-        &[$(
-            promoted_sidecars!(@file concat!($stem, ".cbvs")),
-            promoted_sidecars!(@file concat!($stem, ".srvs")),
-            promoted_sidecars!(@file concat!($stem, ".tsrvs")),
-            promoted_sidecars!(@file concat!($stem, ".tuavs")),
-        )+]
-    };
-}
-
-const PROMOTED_SIDECARS: &[(&str, &[u8])] = promoted_sidecars!(
-    "2dc364df5d3278b8.compute",
-    "34fb51b8a0312e82.compute",
-    "940c2635dc1312f4.compute",
-    "f0c91b4d2578f5bf.compute",
-);
+const PROMOTED_SIDECARS: &[(&str, &[u8])] = &[];
 
 fn unlinked_metadata(path: &Path) -> Option<fs::Metadata> {
     let meta = fs::symlink_metadata(path).ok()?;
