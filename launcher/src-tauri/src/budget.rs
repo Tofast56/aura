@@ -312,7 +312,7 @@ mod tests {
                 !fit.segments.iter().any(|s| s.id == hidden),
                 "{hidden} has no control in AURA"
             );
-            assert!(!fit.flagged_controls.iter().any(|c| c == hidden));
+            assert!(!fit.flagged_controls.iter().any(|c| *c == hidden));
             assert!(!fit.trim_actions.iter().any(|a| a.key == hidden));
         }
     }

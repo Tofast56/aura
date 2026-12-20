@@ -593,7 +593,7 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
     let second = iter.next();
     match (first, second) {
         (
-            "aura.exe" | "aura.exe" | "larp.exe" | "aura-launcher.exe" | "aura-launcher.exe"
+            "aura.exe" | "larp.exe" | "aura-launcher.exe"
             | "LICENSE" | "README.md"
             | "CHANGELOG.md",
             None,
