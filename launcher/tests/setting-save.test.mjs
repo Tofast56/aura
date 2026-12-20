@@ -242,30 +242,6 @@ test('switching HDR off confirms Off, the label of the switch position', () => {
   assert.deepEqual(app.flashes, ['HDR: Off'])
 })
 
-test('HDR controls remain gated and use the runtime choices in the split renderer', () => {
-  const app = launcher(nvidia, { hdr: 'default' })
-  Object.assign(app, {
-    config: { launch: {} }, fovSlider, percentageKeys,
-    t: (text, ...args) => text.replace(/\{(\d+)\}/g, (_, index) => String(args[Number(index)])),
-  })
-  for (const [key, choices, expected] of [
-    ['hdr_peak_brightness', ['400', '1000', '4000'], '1000 nits'],
-    ['hdr_black_level', ['0', '5', '10'], '5'],
-    ['hdr_brightness', ['0', '50', '100'], '50'],
-    ['hdr_paper_white', ['80', '200', '400'], '200 nits'],
-  ]) {
-    app.definitions.set(key, { choices, defaultDetail: choices[1] })
-    for (const hdr of ['default', 'off', 'on']) {
-      app.values.hdr = hdr
-      assert.equal(app.getFieldDimState(key).disabled, hdr !== 'on', `${key}: ${hdr}`)
-    }
-    assert.equal(app.formatSliderReadout(key, choices[1]).text, expected)
-    const reset = app.formatSliderReadout(key, 'default')
-    assert.equal(reset.index, 0)
-    assert.equal(reset.text, `Auto (${expected})`)
-    assert.equal(app.formatSliderReadout(key, choices[0]).index, 1)
-  }
-})
 
 test('save feedback follows non-default option labels and retains ordinary Auto labels', () => {
   for (const [key, value, label] of [
@@ -438,12 +414,12 @@ test('Frame Warp is an NVIDIA switch that can always be turned off', () => {
   }
 })
 
-test('the FPS cap control offers exactly the runtime frame_rate choices, 120 included', async () => {
+test('the FPS cap control offers exactly the runtime frame_rate choices', async () => {
   const { readFileSync } = await import('node:fs')
   const rust = readFileSync(new URL('../../crates/larp-game/src/settings.rs', import.meta.url), 'utf8')
   const block = rust.slice(rust.indexOf('key: "frame_rate"'))
   const choices = [...block.slice(0, block.indexOf('when:')).matchAll(/c\("(\d+)", \d+\.0\)/g)].map(match => match[1])
-  assert.deepEqual(choices, ['20', '30', '40', '60', '120'])
+  assert.deepEqual(choices, ['20', '30', '40', '60'])
   assert.deepEqual(segmentedTitleControls.frame_rate.map(option => option.value), ['default', ...choices])
   assert.deepEqual(segmentedTitleControls.frame_rate.slice(1).map(option => option.label), choices)
 })

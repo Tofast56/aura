@@ -60,7 +60,7 @@ test('the search box advertises all three shortcuts', () => {
 
 test('each editable launcher, title, path and binding setting has exactly one section', () => {
   const sections = settingsSections(definitions)
-  assert.equal(sections.length, 9)
+  assert.equal(sections.length, 10)
   assert.equal(raw.length, 81)
   assert.deepEqual(sections.find(s => s.id === 'experimental').keys, raw.map(m => m[1]))
   const actions = [...bindings.match(/const ACTION_KEYS:[^=]+= &(\[[^;]+\]);/)[1].matchAll(/"(\w+)"/g)].map(m => m[1])
@@ -80,32 +80,20 @@ test('each editable launcher, title, path and binding setting has exactly one se
   ].sort())
 })
 
-test('Graphics offers all three console profiles and F10 retains the live rain override', () => {
-  const game = settingsSections(definitions).find(s => s.id === 'game')
-  const toggle = launchFields.find(f => f.key === 'rainFix')
-  assert.equal(toggle.label, 'Rain Fix (Experimental)')
-  assert.equal(toggle.control, 'toggle')
-  assert.ok(game.keys.includes('rainFix'))
-  assert.equal(game.keys[game.keys.indexOf('rainFix') + 1], 'rain_fix')
+test('Graphics offers all three console profiles', () => {
+  // AURA has no rain fix: the row and its F10 override are gone with it.
+  assert.equal(launchFields.find(f => f.key === 'rainFix'), undefined)
+  assert.equal(regular.find(m => m[1] === 'rain_fix'), undefined)
   const advanced = settingsSections(definitions).find(s => s.id === 'advanced')
-  assert.ok(!advanced.keys.includes('rain_fix') && !advanced.keys.includes('console'))
+  assert.ok(!advanced.keys.includes('console'))
   assert.ok(settingsSections(definitions).find(s => s.id === 'graphics').keys.includes('console'))
   const field = launchFields.find(f => f.key === 'console')
   assert.equal(field.label, 'Console profile')
   assert.deepEqual(field.choices.map(([id]) => id), ['series-s', 'series-x', 'ps5-pro'])
-  assert.equal(regular.find(m => m[1] === 'rain_fix')[3], 'Now')
 })
 
 const stickKeys = ['left_stick_sensitivity', 'left_stick_curve', 'right_stick_sensitivity', 'right_stick_curve']
 
-test('Controller lists each live stick setting exactly once after DualSense', () => {
-  const sections = settingsSections(definitions)
-  assert.deepEqual(sections.find(s => s.id === 'controls').keys.slice(-9), [...dualsenseFields.slice(0, 3), 'dsHaptics', 'dsLightbar', ...stickKeys])
-  for (const key of stickKeys) {
-    assert.equal(sections.flatMap(s => s.keys).filter(k => k === key).length, 1, key)
-    assert.equal(regular.find(m => m[1] === key)[3], 'Now', key)
-  }
-})
 
 test('both curve controls select Linear for missing and explicit linear values', () => {
   for (const key of ['left_stick_curve', 'right_stick_curve']) {
@@ -120,9 +108,7 @@ test('both curve controls select Linear for missing and explicit linear values',
 })
 
 test('percentage sliders round-trip all runtime choices, including irregular steps and 100% defaults', () => {
-  assert.deepEqual([...percentageKeys].sort(), [
-    'crowd_density', 'draw_scale', 'left_stick_sensitivity', 'panel_scale', 'right_stick_sensitivity', 'traffic_density',
-  ])
+  assert.deepEqual([...percentageKeys].sort(), ['crowd_density', 'draw_scale', 'traffic_density'])
   for (const key of percentageKeys) {
     const name = title.split('key: "' + key + '"')[1].match(/choices: (\w+)/)[1]
     const choices = [...title.split('const ' + name + ':')[1].split('];')[0].matchAll(/c\("(\d+%)"/g)].map(m => m[1])
@@ -343,10 +329,10 @@ test('section reset requires confirmation, cannot run through filters and only r
   assert.equal(state.config.launch.console, 'series-s')
 })
 
-test('the six settings tabs link to distinct subviews and expose automatic runtime installation', () => {
+test('the seven settings tabs link to distinct subviews and expose automatic runtime installation', () => {
   const sections = settingsSections(definitions)
   assert.deepEqual(sections.filter(s => !parents[s.id]).map(s => s.label),
-    ['Graphics', 'Display', 'Controls', 'Game', 'Launcher', 'Advanced'])
+    ['AURA', 'Graphics', 'Display', 'Controls', 'Game', 'Launcher', 'Advanced'])
   assert.deepEqual(parents, { keybinds: 'controls', experimental: 'advanced', version: 'launcher' })
   for (const [link, parent] of Object.entries(parents)) {
     assert.ok(sections.find(s => s.id === parent).keys.includes(link))
@@ -373,21 +359,6 @@ test('resetting Controls saves mouse and keyboard preferences together and keeps
   assert.deepEqual(state.bindingsState.keys.Horn, ['Z'])
 })
 
-test('the F10 rain override is hidden at default, counted when set, and cleared by Game reset', async () => {
-  const { state, changed } = resetFixture()
-  state.renderFieldByKey = key => key
-  state.hdrSliderFields = []
-  state.settingsTab = 'game'
-  state.confirmSection = async () => true
-  assert.doesNotMatch(state.fields(['rain_fix'], true), /rain_fix/)
-  state.values.rain_fix = 'off'
-  assert.match(state.fields(['rain_fix']), /rain_fix/)
-  assert.ok(changed().includes('rain_fix'))
-  await state.resetActiveSettingsTab({})
-  assert.equal(state.pendingSettingWrites.rain_fix, 'default')
-  assert.doesNotMatch(state.fields(['rain_fix']), /rain_fix/)
-  assert.ok(!changed().includes('rain_fix'))
-})
 
 test('a malformed bindings file can be reset after confirmation, preserving the source revision', async () => {
   const { state, calls } = resetFixture()

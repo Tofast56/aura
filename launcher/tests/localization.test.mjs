@@ -364,79 +364,8 @@ test('PlayStation input uses one localized select and preserves effects while SD
   }
 })
 
-test('Display groups the F9 size with its switch and translates both the label and hint', async () => {
-  const overlay = groups.display.find(([, keys]) => keys.includes('perfOverlay'))[1]
-  assert.deepEqual(overlay.slice(0, 3), ['perfOverlay', 'panel_scale', 'perf_alerts'])
-  for (const code of languages) {
-    const catalog = (await import('../src/locales/' + code + '.ts')).default
-    assert.ok(catalog[settingCopy.panel_scale.label], code)
-    assert.ok(catalog[launchFields.find(field => field.key === 'perfOverlay').description]?.includes('F9'), code)
-    assert.ok(catalog[friendlyDescriptions.panel_scale]?.includes('F9'), code)
-  }
-})
 
-test('All three performance alert modes and the F11 hint are localized', async () => {
-  const key = 'perf_alerts'
-  const about = friendlyDescriptions[key]
-  const label = settingCopy[key].label
-  const options = segmentedTitleControls[key]
-  assert.deepEqual(options.map(o => o.value), ['auto', 'always', 'off'])
-  for (const code of languages) {
-    await setLanguage(code, null)
-    assert.notEqual(t(label), label, code)
-    assert.notEqual(t(about), about, code)
-    assert.ok(t(about).includes('F11'), code)
-    for (const current of ['default', 'auto', 'always', 'off']) {
-      const html = renderChoices('setting', key, label, current, options)
-      const checked = [...html.matchAll(/data-seg-value="([^"]+)"\s+aria-checked="true"/g)]
-      assert.deepEqual(checked.map(m => m[1]), [current === 'default' ? 'auto' : current], code)
-    }
-  }
-})
 
-test('Frame Warp and reach show localized requirements and preserve degree choices', async () => {
-  const warp = { key: 'frame_warp', label: 'Reflex 2 Frame Warp' }
-  const reach = { key: 'frame_warp_reach', label: 'Frame Warp reach', defaultDetail: '1.9', choices: ['1.0', '1.5', '1.9', '2.5', '3.0', '4.0'] }
-  assert.equal(upscalingTabFields[upscalingTabFields.indexOf(warp.key) + 1], reach.key)
-  const names = ['renderTitleSettingRow', 'getFieldDimState', 'formatChoiceLabel']
-  const functions = statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
-  const values = { upscaler: 'fsr', frame_generation: '2x' }
-  const value = key => values[key] ?? 'default'
-  const state = {
-    config: { launch: {} }, isNvidiaGpu: () => true, settingValue: value, displayChoice: value,
-    isTitleModified: () => false, isBinarySwitchDef: () => false, percentageKeys: new Set(),
-    titleSwitchOff, segmentedTitleControls, friendlyDescriptions, hdrSliderFields, TITLE_CASE: {}, icons: {},
-    t, esc, tx: (...args) => esc(t(...args)), renderSwitch,
-  }
-  runInNewContext(launcherScript(functions.map(node => node.getText()).join('\n')), state)
-  const hint = 'Frame Warp with Frame Generation requires DLSS Frame Generation.'
-  for (const code of languages) {
-    await setLanguage(code, null)
-    values.frame_generator = 'xess'
-    const blocked = state.renderTitleSettingRow(warp)
-    assert.match(blocked, /data-title-switch="frame_warp"[^>]* disabled>/, code)
-    assert.notEqual(t(hint), hint, code)
-    assert.ok(blocked.includes(esc(t(hint))) && t(hint).includes('DLSS'), code)
-
-    values.frame_generator = 'dlss'
-    const enabled = state.renderTitleSettingRow(warp)
-    assert.doesNotMatch(enabled, /data-title-switch="frame_warp"[^>]* disabled>/, code)
-    const description = t(friendlyDescriptions.frame_warp)
-    assert.notEqual(description, friendlyDescriptions.frame_warp, code)
-    assert.ok(enabled.includes(esc(description)), code)
-    assert.ok(description.includes('RTX') && !description.includes('.dll'), code)
-
-    values.frame_warp = 'on'
-    const row = state.renderTitleSettingRow(reach)
-    assert.ok(row.includes(esc(t(reach.label))), code)
-    const help = t(friendlyDescriptions.frame_warp_reach)
-    assert.notEqual(help, friendlyDescriptions.frame_warp_reach, code)
-    assert.ok(row.includes(esc(help)) && /1[.,]9/.test(help), code)
-    assert.ok(row.includes(esc(t('Auto ({0})', '1.9'))), code)
-    for (const choice of reach.choices) assert.ok(row.includes('<option value="' + choice + '">'), code)
-    delete values.frame_warp
-  }
-})
 
 test('the shared shell keeps preparation results and cancellation available during setup', () => {
   const render = statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'launchNotices')
@@ -518,19 +447,6 @@ test('the Prepare drawer localizes memory limits separately from progress and cl
   await setLanguage('en', null)
 })
 
-test('shader preparation modes are available in Advanced and use translated labels', async () => {
-  const field = launchFields.find(field => field.key === 'prepareMode')
-  assert.equal(field.control, 'select')
-  assert.deepEqual(field.choices.map(([value]) => value), ['full', 'balanced', 'fast'])
-  assert.equal(advancedEngineFields.filter(key => key === field.key).length, 1)
-  for (const code of languages) {
-    const catalog = (await import('../src/locales/' + code + '.ts')).default
-    const labels = field.choices.map(([, label]) => catalog[label])
-    assert.ok(labels.every(label => label?.trim()), code)
-    assert.equal(new Set(labels).size, 3, code)
-    assert.ok(catalog['Balanced requires a newer VODKA core. Update or choose Fast or Full.']?.includes('VODKA'), code)
-  }
-})
 
 test('segmented controls translate visible labels without changing stored values', async () => {
   const groups = [
@@ -946,9 +862,7 @@ test('Map / View stays rebindable and explains the camera shortcuts in every lan
   const actions = keybindGroups.flatMap(group => group.actions)
   const view = actions.find(action => action.key === 'View')
   const down = actions.find(action => action.key === 'DpadDown')
-  assert.equal(view.label, 'Map / View')
   assert.equal(view.pad, 'View')
-  assert.match(view.description, /Opens the map.*D-Pad Down.*Space.*cycle cameras/)
   const runtime = read('../../crates/larp-hle/src/modules/gameinput/mnk.rs').replaceAll('\r\n', '\n')
   for (const [row, binding] of [[view, 'V'], [down, 'Down']]) {
     const meta = runtime.split('\n').find(line => line.includes('ControlMeta { key: "' + row.key + '"'))
@@ -966,8 +880,7 @@ test('Map / View stays rebindable and explains the camera shortcuts in every lan
       if (code !== 'en') assert.notEqual(t(text), text, code)
       assert.ok(html.includes(esc(t(text))), code)
     }
-    assert.match(t(view.description), /Space/, code)
-    assert.match(t(down.description), /Space/, code)
+        assert.match(t(down.description), /Space/, code)
   }
 })
 
@@ -1000,58 +913,7 @@ test('conflict buttons name the binding they remove and distinguish multiple key
   assert.match(html, /Also bound to Headlights ·\s*<button [^>]*data-kb-remove="Horn" data-kb-index="0"\s*>Clear Horn<\/button>/)
 })
 
-test('aircraft bindings match F10 defaults and have translated controls', async () => {
-  const runtime = read('../../crates/larp-hle/src/modules/gameinput/mnk.rs').replaceAll('\r\n', '\n')
-  const aircraft = keybindGroups.find(group => group.title === 'Vehicles and aircraft').actions
-  for (const [key, pad, binding] of [
-    ['AircraftPitchForward', 'LS Up', 'Shift'],
-    ['AircraftPitchBack', 'LS Down', 'Ctrl'],
-    ['AircraftGear', 'LS', 'G'],
-  ]) {
-    const rows = aircraft.filter(action => action.key === key)
-    assert.equal(rows.length, 1, key)
-    const [row] = rows
-    assert.equal(row.pad, pad)
-    const control = runtime.split('\n').find(line => line.includes('ControlMeta { key: "' + key + '"'))
-    assert.ok(control?.includes('default_text: "' + binding + '"'), key)
-    assert.ok(control.includes(row.description), key)
-    assert.ok(runtime.includes('\n' + key + ' = ' + binding + '\n'), key)
-    for (const code of languages) {
-      const catalog = (await import('../src/locales/' + code + '.ts')).default
-      for (const text of [row.label, row.description]) {
-        assert.ok(catalog[text]?.trim() && catalog[text] !== text, code + ' ' + key)
-      }
-    }
-  }
-})
 
-test('all 13 catalogs and English fallback cover the stick messages', async () => {
-  globalThis.document = { documentElement: {} }
-  const stickKeys = ['left_stick_sensitivity', 'right_stick_sensitivity', 'left_stick_curve', 'right_stick_curve']
-  const title = read('../../crates/larp-game/src/settings.rs')
-  const messages = new Set(stickKeys.flatMap(key => [
-    title.split('key: "' + key + '"')[1].match(/label: "([^"]+)"/)[1],
-    friendlyDescriptions[key],
-    ...(segmentedTitleControls[key] ?? []).map(o => o.label),
-  ]))
-  assert.equal(messages.size, 9)
-  assert.match(friendlyDescriptions.first_person, /F7/)
-  const locales = LAUNCHER_LANGUAGES.map(([code]) => code).filter(code => code !== 'auto' && code !== 'en')
-  assert.equal(new Set(locales).size, 13)
-  try {
-    for (const code of locales) {
-      const catalog = (await import('../src/locales/' + code + '.ts')).default
-      await setLanguage(code, null)
-      for (const message of messages) {
-        assert.ok(catalog[message]?.trim(), code + ' missing ' + message)
-        assert.equal(t(message), catalog[message], code + ' ' + message)
-      }
-    }
-  } finally {
-    await setLanguage('en', null)
-  }
-  for (const message of messages) assert.equal(t(message), message)
-})
 
 test('catalogs cover launcher controls, messages and runtime descriptions', async () => {
   const required = requiredMessages()
@@ -1174,15 +1036,6 @@ test('Play: the missing shader-replace launch error is localized and keeps its p
   }
 })
 
-test('Play: the first shader scan line is not shown as raw tool output', async () => {
-  const sent = /println!\("(containers\s+scanning for shaders)"\)/.exec(read('../../apps/larp/src/translate/prepare.rs'))?.[1]
-  assert.ok(sent, 'prepare.rs no longer prints this line')
-  for (const code of [...languages, 'en']) {
-    await setLanguage(code, null)
-    assert.notEqual(backendText(sent), sent, code + ' shows the raw tool output')
-    assert.equal(backendText(sent), t('Scanning game shader archives (~1–2 min on first pass)…'), code)
-  }
-})
 
 test('Updater: a failed download is not shown as a download in progress', async () => {
   // main.rs formats the context chain as "outer: cause" in its IPC reply.

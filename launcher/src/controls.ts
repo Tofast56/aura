@@ -227,26 +227,26 @@ export const launchFields: LaunchFieldMeta[] = [
   {
     key: 'auraRayTracing',
     label: 'Ray tracing without RT cores',
-    description: 'Light: skips the ray tracing the card cannot run and lets the few walks that remain answer a miss. Full: runs every walk in software (more correct light, about 17 fps on a GTX 1660). Off: stock behaviour.',
+    description: 'Light: skips the ray tracing this card cannot run. Full: every ray in software, more correct and slower. Off: stock.',
     control: 'segmented',
     choices: [['light', 'Light'], ['full', 'Full'], ['off', 'Off']],
   },
   {
     key: 'auraInteriorLight',
     label: 'Interior light without ray tracing',
-    description: 'A light estimate for interiors. Without it a sunlit window blows out the room and leaves a pale haze inside.',
+    description: 'A light estimate for interiors. Without it a sunlit window blows out the room.',
     control: 'toggle',
   },
   {
     key: 'auraAutoDetail',
     label: 'Dynamic object detail',
-    description: 'Lowers object detail distance slowly while frames run long, so a heavy street costs detail instead of frame rate.',
+    description: 'Trades object detail distance for frame rate on heavy streets.',
     control: 'toggle',
   },
   {
     key: 'auraKeepSmall',
     label: 'Keep small textures when the budget drops',
-    description: 'Small streaming categories keep their own budget when the stream budget is lowered. Without it people and props lose their faces and textures first.',
+    description: 'Small textures keep their budget when the stream budget is lowered.',
     control: 'toggle',
   },
   {
@@ -462,7 +462,7 @@ export const keybindGroups: KeybindGroupMeta[] = [
     title: 'Phone and menus',
     actions: [
       { key: 'Menu', label: 'Pause menu', pad: 'Menu', description: '' },
-      { key: 'View', label: 'Map / View', pad: 'View', description: 'Opens the map. Hold D-Pad Down + Space to cycle cameras.' },
+      { key: 'View', label: 'Camera / Map (View)', pad: 'View', description: 'Cycle camera distance or open map in aircraft.' },
       { key: 'DpadUp', label: 'D-Pad Up / Phone', pad: 'D-Up', description: 'Opens phone / navigates up.' },
       { key: 'DpadDown', label: 'D-Pad Down', pad: 'D-Down', description: 'Hold for Quick Navigation. Press Space while holding to cycle cameras.' },
       { key: 'DpadLeft', label: 'D-Pad Left', pad: 'D-Left', description: 'Left contextual action / radio.' },
@@ -498,13 +498,11 @@ export const graphicsTabFields: string[] = [
   'frame_rate',
   'gamma',
   'perfOverlay',
-  'panel_scale',
-  'perf_alerts',
   'hidePipelineBanner',
 ]
 
 /** HDR picture sliders, used only while HDR10 is on. The first and last are in nits. */
-export const hdrSliderFields: string[] = ['hdr_peak_brightness', 'hdr_black_level', 'hdr_brightness', 'hdr_paper_white']
+export const hdrSliderFields: string[] = []
 
 /** Controller settings. */
 export const dualsenseFields: string[] = ['dsInput', 'dsTriggers', 'dsTriggerStrength', 'dsLightbar', 'dsHaptics']
@@ -526,7 +524,6 @@ export const postfxFields: string[] = [
   'dark_edges',
   'heat_haze',
   'first_person',
-  'first_person_fov',
 ]
 
 /** World detail & population: lower to cut CPU load in the city (applied live). */
@@ -545,7 +542,6 @@ export const upscalingTabFields: string[] = [
   'useMfgUnlocker',
   'reflex',
   'frame_warp',
-  'frame_warp_reach',
 ]
 
 /** Game & everyday paths tab (launch preference + core user directories). */
@@ -681,7 +677,6 @@ export const segmentedTitleControls: Record<string, SegmentedOption[]> = {
     { value: '30', label: '30' },
     { value: '40', label: '40' },
     { value: '60', label: '60' },
-    { value: '120', label: '120' },
   ],
   perf_alerts: [
     { value: 'auto', label: 'Auto', matches: ['default', 'auto'] },
@@ -893,7 +888,7 @@ export function renderDimensions(profile: string, resolution: string, mode: stri
 
 // Use the backend's discrete choices. Population steps are intentionally uneven.
 export const percentageKeys = new Set([
-  'draw_scale', 'crowd_density', 'traffic_density', 'panel_scale', 'left_stick_sensitivity', 'right_stick_sensitivity',
+  'draw_scale', 'crowd_density', 'traffic_density',
 ])
 
 export function percentageSlider(choices: string[], value: string, fallback = '100%') {
