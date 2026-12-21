@@ -1,11 +1,10 @@
 # Changelog
 
-## 0.6.3 - First menu input and reflections
+## 1.0.0 - First AURA launcher release
 
-- Fixed the first menu ignoring keyboard, mouse and controller input during startup compilation on supported builds. Thanks to the players who reported this in #756 and #781.
-- Loading still waits for queued graphics work before gameplay. Unsupported builds retain the earlier startup check.
-- Restored 16-pixel alignment for scaled DLSS to address lines on reflective surfaces (#807). At 3440×1440, Balanced now uses 2000×832 again. Native DLAA stays at the selected resolution.
-- The shader pack is unchanged. Shader translation cache invalidation is 0%.
+- Port the VODKA 0.8.1 launcher to AURA, producing `aura-launcher.exe` and targeting `aura.exe`.
+- Wire the AURA tab's soft ray tracing, interior light, automatic detail and keep-small controls to the engine settings they control.
+- Hide the DLSS 5 Neural Rendering runtime packages and launch controls for settings the AURA engine does not support.
 
 ## 0.6.2 - Smoother aiming, Series S DLAA and Arabic support
 
