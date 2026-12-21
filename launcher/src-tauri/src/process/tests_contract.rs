@@ -45,9 +45,6 @@ fn basic() -> Env {
         ("LARP_GAME_DIR", "@/game $ 雪"),
         ("LARP_SHADER_REPLACE", "@/shader-replace"),
     ]);
-    // AURA's own fields come from the launcher's own table, so a change there
-    // reaches this expectation without a second edit.
-    env.extend(environment::aura_env(&Config::default().launch));
     env
 }
 
@@ -60,6 +57,9 @@ fn shared() -> Env {
         ("LARP_ULTRAWIDE", "0"),
         ("LARP_XESS_PATH", "@/xess"),
     ]);
+    // AURA's own fields ride with a Play, and come from the launcher's own table
+    // so a change there reaches this expectation without a second edit.
+    env.extend(environment::aura_env(&Config::default().launch));
     env
 }
 
@@ -310,7 +310,7 @@ fn prepare_and_legacy_translate_argv_and_environment() {
                 "series-s",
                 "--pipelines",
             ],
-            shared(),
+            basic(),
         ),
         (
             "full",
@@ -553,7 +553,7 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                 (Kind::Play, "full", false, play()),
                 (Kind::Shaders, "full", false, basic()),
                 (Kind::Shaders, "fast", false, basic()),
-                (Kind::Shaders, "balanced", false, shared()),
+                (Kind::Shaders, "balanced", false, basic()),
                 (Kind::Shaders, "full", true, basic()),
                 (Kind::Shaders, "fast", true, basic()),
                 (
