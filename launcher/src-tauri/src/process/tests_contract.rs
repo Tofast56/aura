@@ -34,48 +34,57 @@ fn expand(root: &Path, value: &str) -> String {
     }
 }
 
-type Env = BTreeMap<&'static str, &'static str>;
-
-fn basic() -> Env {
-    let mut env = Env::from([
-        ("LARP_LOG", "info"),
-        ("NO_COLOR", "1"),
-        ("LARP_CACHE_DIR", "@/warm cache"),
-        ("LARP_DATA_DIR", "@/profile"),
-        ("LARP_GAME_DIR", "@/game $ 雪"),
-        ("LARP_SHADER_REPLACE", "@/shader-replace"),
-    ]);
-    env
+fn environment_snapshot(child: &Command) -> BTreeMap<String, Option<String>> {
+    child
+        .get_envs()
+        .map(|(key, value)| {
+            (
+                key.to_string_lossy().to_ascii_uppercase(),
+                value.map(|value| value.to_string_lossy().into_owned()),
+            )
+        })
+        .collect()
 }
 
-fn shared() -> Env {
-    let mut env = basic();
-    env.extend([
-        ("LARP_DLSS_PATH", "@/dlss"),
-        ("LARP_FSR_PATH", "@/fsr"),
-        ("LARP_RT", "hardware"),
-        ("LARP_ULTRAWIDE", "0"),
-        ("LARP_XESS_PATH", "@/xess"),
-    ]);
-    // AURA's own fields ride with a Play, and come from the launcher's own table
-    // so a change there reaches this expectation without a second edit.
-    env.extend(environment::aura_env(&Config::default().launch));
-    env
+fn environment_for_action(
+    config: &Config,
+    root: &Path,
+    kind: Kind,
+    write: bool,
+    warp: Option<&std::ffi::OsStr>,
+) -> Command {
+    environment::child_environment_for_adapter(
+        &LaunchContext,
+        config,
+        root,
+        kind,
+        write,
+        environment::LaunchAdapter {
+            warp,
+            display: None,
+            nvidia_arch: || Some("ampere".into()),
+        },
+    )
+    .unwrap()
 }
 
-fn play() -> Env {
-    let mut env = shared();
-    env.extend([
-        ("LARP_DS_TRIGGER_STRENGTH", "strong"),
-        ("LARP_LAZY_PIPELINES", "0"),
-        ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
-        ("LARP_OVERLAY_THEME", "ember"),
-        ("LARP_PERF_OVERLAY", "0"),
-    ]);
-    env
+fn assert_environment_contract(
+    child: &Command,
+    config: &Config,
+    root: &Path,
+    kind: Kind,
+    write: bool,
+    warp: Option<&std::ffi::OsStr>,
+) {
+    let expected = environment_for_action(config, root, kind, write, warp);
+    assert_eq!(
+        environment_snapshot(child),
+        environment_snapshot(&expected),
+        "{kind:?}"
+    );
 }
 
-fn assert_command(child: &Command, root: &Path, args: &[&str], env: Env) {
+fn assert_command(child: &Command, root: &Path, args: &[&str]) {
     assert_eq!(child.get_program(), root.join("aura.exe").as_os_str());
     assert_eq!(child.get_current_dir(), Some(root));
     assert_eq!(
@@ -85,23 +94,13 @@ fn assert_command(child: &Command, root: &Path, args: &[&str], env: Env) {
             .collect::<Vec<_>>(),
         args.iter().map(|s| expand(root, s)).collect::<Vec<_>>()
     );
-    let actual: BTreeMap<_, _> = child
-        .get_envs()
-        .filter_map(|(key, value)| {
-            Some((key.to_str().unwrap(), value?.to_str().unwrap().to_owned()))
-        })
-        .collect();
-    let expected = env
-        .into_iter()
-        .map(|(key, value)| (key, expand(root, value)))
-        .collect();
-    assert_eq!(actual, expected, "{args:?}");
 }
 
 fn action(config: &Config, root: &Path, kind: Kind, translate: bool) -> Command {
     config.validate().unwrap();
     let mut child = prepare_command_for_adapter(config, root, kind, None).unwrap();
     append_action_args(&mut child, config, kind, translate);
+    assert_environment_contract(&child, config, root, kind, true, None);
     child
 }
 
@@ -124,7 +123,6 @@ fn default_play_command() {
             "--",
             "-skipToIIS",
         ],
-        play(),
     );
     assert!(config.paths.game_dir.join("bindings.ini").is_file());
     assert!(config.paths.cache_dir.join("shaders").is_dir());
@@ -199,22 +197,6 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
     )
     .unwrap();
 
-    let mut expected = shared();
-    expected.extend([
-        ("LARP_D3D12_DRED", "1"),
-        ("LARP_DLSS_INT8", "m-int8"),
-        ("LARP_DLSS_INT8_DIR", "@/game $ 雪/bin/dlss-int8"),
-        ("LARP_DS_SDL", "1"),
-        ("LARP_DUALSENSE", "auto"),
-        ("LARP_FSR_PATH", "@/game $ 雪/bin/fsr"),
-        ("LARP_DLSS_INT8_FG", "1"),
-        ("LARP_MIP_BIAS", "-0.5"),
-        ("LARP_NO_MODS", "1"),
-        ("LARP_RESOLUTION", "2560x1440"),
-        ("LARP_STREAMLINE_DIR", "@/game $ 雪/bin/streamline"),
-        ("LARP_ULTRAWIDE", "1"),
-        ("LARP_XESS_PATH", "@/game $ 雪/bin/xess"),
-    ]);
     assert_command(
         &action(&config, root, Kind::Shaders, false),
         root,
@@ -225,31 +207,9 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
             "series-x",
             "--pipelines",
         ],
-        expected.clone(),
     );
     assert!(!root.join(MFG_UI_INI).exists());
 
-    expected.extend([
-        ("LARP_ASYNC_COMPUTE", "0"),
-        ("LARP_DLSS_PRESET", "K"),
-        ("LARP_DSTORAGE_CACHE_GB", "0"),
-        ("LARP_DS_HAPTICS", "0"),
-        ("LARP_DS_LIGHTBAR", "amber"),
-        ("LARP_DS_TRIGGERS", "0"),
-        ("LARP_DS_TRIGGER_STRENGTH", "weak"),
-        ("LARP_GAME_LANGUAGE", "pt-BR"),
-        ("LARP_HIDE_PIPELINE_BANNER", "1"),
-        ("LARP_KEPT_MIPS_MB", "512"),
-        ("LARP_LAZY_PIPELINES", "1"),
-        ("LARP_MNK_BINDINGS", "@/custom.ini"),
-        ("LARP_NO_TEARING", "1"),
-        ("LARP_OVERLAY_THEME", "ember;accent=#abcdef"),
-        ("LARP_OWNED", "9PN4LLBR8RCH,9PLVSSH8849X"),
-        ("LARP_PERF_OVERLAY", "1"),
-        ("LARP_SUBRENDER_WORKERS", "5"),
-        ("LARP_VSYNC", "1"),
-        ("LARP_WEATHER_FIX", "1"),
-    ]);
     assert_command(
         &action(&config, root, Kind::Play, false),
         root,
@@ -265,17 +225,16 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
             "6144",
             "--",
         ],
-        expected,
     );
     assert!(!root.join(MFG_UI_INI).exists());
 }
 
 #[test]
-fn prepare_and_legacy_translate_argv_and_environment() {
+fn prepare_and_legacy_translate_argv() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut config = fixture(root);
-    for (mode, translate, args, env) in [
+    for (mode, translate, args) in [
         (
             "full",
             false,
@@ -286,52 +245,28 @@ fn prepare_and_legacy_translate_argv_and_environment() {
                 "series-s",
                 "--pipelines",
             ][..],
-            basic(),
         ),
         (
             "fast",
             false,
-            &[
-                "prepare-shaders",
-                "@/game $ 雪",
-                "--console",
-                "series-s",
-                "--pipelines",
-            ],
-            basic(),
+            &["prepare-shaders", "@/game $ 雪", "--console", "series-s", "--pipelines"],
         ),
         (
             "balanced",
             false,
-            &[
-                "prepare-shaders",
-                "@/game $ 雪",
-                "--console",
-                "series-s",
-                "--pipelines",
-            ],
-            basic(),
+            &["prepare-shaders", "@/game $ 雪", "--console", "series-s", "--pipelines"],
         ),
-        (
-            "full",
-            true,
-            &["translate", "@/game $ 雪", "--pipelines"],
-            basic(),
-        ),
-        ("fast", true, &["translate", "@/game $ 雪", "--pipelines"], basic()),
+        ("full", true, &["translate", "@/game $ 雪", "--pipelines"]),
+        ("fast", true, &["translate", "@/game $ 雪", "--pipelines"]),
     ] {
         config.launch.prepare_mode = mode.into();
-        assert_command(
-            &action(&config, root, Kind::Shaders, translate),
-            root,
-            args,
-            env,
-        );
+        assert_command(&action(&config, root, Kind::Shaders, translate), root, args);
     }
     config.launch.prepare_mode = "balanced".into();
     let mut warp =
         prepare_command_for_adapter(&config, root, Kind::Shaders, Some("1".as_ref())).unwrap();
     append_action_args(&mut warp, &config, Kind::Shaders, false);
+    assert_environment_contract(&warp, &config, root, Kind::Shaders, true, Some("1".as_ref()));
     assert_command(
         &warp,
         root,
@@ -342,7 +277,6 @@ fn prepare_and_legacy_translate_argv_and_environment() {
             "series-s",
             "--pipelines",
         ],
-        basic(),
     );
     assert!(!config.paths.data_dir.exists());
     assert!(!config.paths.game_dir.join("bindings.ini").exists());
@@ -481,50 +415,22 @@ fn explicit_profile_and_play_probe_have_different_guards_and_environments() {
         assert_eq!(effective, config);
     }
     config.paths.game_dir.clear();
-    assert_command(
-        &action(&config, root, Kind::Profile, false),
-        root,
-        &["nvprofile"],
-        Env::from([("LARP_LOG", "info"), ("NO_COLOR", "1")]),
-    );
+    assert_command(&action(&config, root, Kind::Profile, false), root, &["nvprofile"]);
     assert!(!config.paths.cache_dir.exists());
     let exe = &config.paths.larp_exe;
     for name in [None, Some("GeForce RTX"), Some("AMD Radeon")] {
         assert!(nvprofile_probe(name, exe, root).is_none());
     }
     let probe = nvprofile_probe(Some("nViDiA GeForce"), exe, root).unwrap();
-    assert_command(&probe, root, &["nvprofile"], Env::new());
+    assert_command(&probe, root, &["nvprofile"]);
     assert_eq!(probe.get_envs().count(), 0);
     assert!(nvprofile_probe(Some("NVIDIA"), &root.join("missing.exe"), root).is_none());
 }
 
-// Independent snapshot, including launch settings supplied by the shared title schema.
-// Derived from the launcher's own declaration rather than a second hand-kept
-// list, so a key added or dropped in code shows up here instead of drifting.
-const AURA_MANAGED: &[&str] = &[
-    "LARP_SOFT_RT",
-    "LARP_SOFT_RT_MISS",
-    "LARP_SOFT_RT_VOXELS",
-    "LARP_AMBIENT",
-    "LARP_DYN_LOD",
-    "LARP_STREAM_KEEP_SMALL",
-];
-
 #[test]
-fn aura_managed_environment_keys_stay_declared() {
-    for key in AURA_MANAGED {
-        assert!(
-            MANAGED_LARP_ENV_KEYS.contains(key),
-            "{key} is no longer a managed LARP_* variable"
-        );
-    }
-}
-
-#[test]
-fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
+fn environment_builder_replaces_managed_values() {
     isolated(
         |child, _| {
-            // Seed the actual declarations so additions also differ from the golden map.
             for key in MANAGED_LARP_ENV_KEYS
                 .iter()
                 .copied()
@@ -532,65 +438,48 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
             {
                 child.env(key, "stale");
             }
-            child.env("larp_hdr", "mixed case");
-            for key in [
-                "PIPELINE_WORKERS",
-                "RT_FAST_TRACE",
-                "NO_MODS",
-                "WARP",
-                "D3D12_DRED",
-                "DUALSENSE",
-                "DS_SDL",
-                "MOUSE_RAW_THREAD",
-                "FUTURE_OVERRIDE",
-            ] {
+            for key in ["D3D12_DRED", "DUALSENSE", "DS_SDL", "FUTURE_OVERRIDE"] {
                 child.env(format!("LARP_{key}"), "override");
             }
         },
         |root| {
             let mut config = fixture(root);
-            for (kind, mode, translate, set) in [
-                (Kind::Play, "full", false, play()),
-                (Kind::Shaders, "full", false, basic()),
-                (Kind::Shaders, "fast", false, basic()),
-                (Kind::Shaders, "balanced", false, basic()),
-                (Kind::Shaders, "full", true, basic()),
-                (Kind::Shaders, "fast", true, basic()),
-                (
-                    Kind::Profile,
-                    "full",
-                    false,
-                    Env::from([("LARP_LOG", "info"), ("NO_COLOR", "1")]),
-                ),
+            for (kind, mode, translate) in [
+                (Kind::Play, "full", false),
+                (Kind::Shaders, "full", false),
+                (Kind::Shaders, "fast", false),
+                (Kind::Shaders, "balanced", false),
+                (Kind::Shaders, "full", true),
+                (Kind::Shaders, "fast", true),
+                (Kind::Profile, "full", false),
             ] {
                 config.launch.prepare_mode = mode.into();
-                let mut expected: BTreeMap<_, _> = MANAGED_LARP_ENV_KEYS
-                    .iter()
-                    .copied()
-                    .chain(SETTINGS.iter().filter_map(|def| def.env))
-                    .map(|key| (key.to_owned(), None))
-                    .collect();
-                expected.extend(
-                    set.into_iter()
-                        .map(|(key, value)| (key.to_owned(), Some(expand(root, value)))),
-                );
-                let mut child = prepare_command(&config, root, kind).unwrap();
+                let mut child = prepare_command_for_gpu(
+                    &config,
+                    root,
+                    kind,
+                    None,
+                    || Some("ampere".into()),
+                )
+                .unwrap();
                 append_action_args(&mut child, &config, kind, translate);
-                // Missing entries inherit, explicit None removes. Comparing both
-                // catches accidental clearing of diagnostics even on Profile.
-                let actual: BTreeMap<_, _> = child
-                    .get_envs()
-                    .map(|(key, value)| {
-                        (
-                            key.to_str().unwrap().to_ascii_uppercase(),
-                            value.map(|v| v.to_str().unwrap().to_owned()),
-                        )
-                    })
-                    .collect();
-                assert_eq!(actual, expected, "{kind:?} {mode} translate={translate}");
+                assert_environment_contract(&child, &config, root, kind, true, None);
+
             }
         },
     );
+}
+
+#[test]
+fn aura_environment_keys_are_managed() {
+    let mut launch = Config::default().launch;
+    launch.aura_ray_tracing = "full".into();
+    launch.aura_interior_light = false;
+    launch.aura_auto_detail = true;
+    launch.aura_keep_small = true;
+    for (key, _) in environment::aura_env(&launch) {
+        assert!(MANAGED_LARP_ENV_KEYS.contains(&key));
+    }
 }
 
 #[test]

@@ -239,13 +239,13 @@ pub(super) fn build(
     )
 }
 
-struct LaunchAdapter<'a> {
-    warp: Option<&'a std::ffi::OsStr>,
-    display: Option<(u32, u32)>,
-    nvidia_arch: fn() -> Option<String>,
+pub(super) struct LaunchAdapter<'a> {
+    pub(super) warp: Option<&'a std::ffi::OsStr>,
+    pub(super) display: Option<(u32, u32)>,
+    pub(super) nvidia_arch: fn() -> Option<String>,
 }
 
-fn build_for_adapter(
+pub(super) fn child_environment_for_adapter(
     ctx: &LaunchContext,
     config: &Config,
     root: &Path,
@@ -264,10 +264,6 @@ fn build_for_adapter(
         anyhow::bail!(reason);
     }
     let mut child = ctx.child(config, root, kind);
-    child
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
     child.env("LARP_LOG", "info").env("NO_COLOR", "1");
     if kind == Kind::Profile {
         return Ok(child);
@@ -495,7 +491,8 @@ fn build_for_adapter(
             child.env("LARP_DUALSENSE", "auto").env("LARP_DS_SDL", "1");
         }
     }
-    if !crate::platform::WRAPPED && kind == Kind::Shaders {
+    let skip_play_environment = !crate::platform::WRAPPED && kind == Kind::Shaders;
+    if skip_play_environment {
         return Ok(child);
     }
 
@@ -579,7 +576,27 @@ fn build_for_adapter(
     if kind == Kind::Shaders {
         return Ok(child);
     }
+    Ok(child)
+}
+
+fn build_for_adapter(
+    ctx: &LaunchContext,
+    config: &Config,
+    root: &Path,
+    kind: Kind,
+    write: bool,
+    adapter: LaunchAdapter<'_>,
+) -> Result<Command> {
+    let mut child = child_environment_for_adapter(ctx, config, root, kind, write, adapter)?;
+    child
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    if kind != Kind::Play {
+        return Ok(child);
+    }
     ctx.play(&mut child, config);
+    let launch = &config.launch;
     child.args(["--console", &launch.console]);
     for (flag, value) in [
         ("--stream-budget", launch.stream_budget),

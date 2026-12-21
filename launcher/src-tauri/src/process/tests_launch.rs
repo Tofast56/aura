@@ -830,13 +830,13 @@ fn mfg_unlocker_auto_resolves_and_requires_streamline() {
 /// These overrides pass through unless the user explicitly selects a mode.
 const OPTIONAL_OVERRIDES: &[&str] = &["LARP_D3D12_DRED", "LARP_DUALSENSE", "LARP_DS_SDL"];
 
-/// Every `"LARP_*"` key literal in `prepare_command`'s source, so a key added there later
+/// Every `"LARP_*"` key literal in the shared environment builder, so a key added there later
 /// without adding it to [`MANAGED_LARP_ENV_KEYS`] fails this test.
-fn prepare_command_literal_keys() -> Vec<String> {
+fn child_environment_literal_keys() -> Vec<String> {
     let source = include_str!("environment.rs");
     let start = source
-        .find("fn build_for_adapter(")
-        .expect("command builder in environment.rs");
+        .find("fn child_environment_for_adapter(")
+        .expect("shared environment builder in environment.rs");
     // (up to its closing brace, the first line that is only `}`, whatever the line endings)
     let mut keys = Vec::new();
     let mut closed = false;
@@ -853,13 +853,13 @@ fn prepare_command_literal_keys() -> Vec<String> {
             rest = &tail[end + 1..];
         }
     }
-    assert!(closed, "end of prepare_command");
+    assert!(closed, "end of child_environment_for_adapter");
     keys
 }
 
 #[test]
-fn every_key_prepare_command_sets_is_managed() {
-    let literals = prepare_command_literal_keys();
+fn every_key_child_environment_sets_is_managed() {
+    let literals = child_environment_literal_keys();
     // (a sanity check that the scan found the body: these are set on every launch)
     for key in [
         "LARP_LOG",
@@ -871,7 +871,7 @@ fn every_key_prepare_command_sets_is_managed() {
     ] {
         assert!(
             literals.iter().any(|k| k == key),
-            "{key} not found in prepare_command"
+            "{key} not found in shared environment builder"
         );
     }
     for key in &literals {
