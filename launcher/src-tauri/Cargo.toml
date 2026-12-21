@@ -5,6 +5,10 @@ edition = "2024"
 
 [workspace]
 
+[profile.release]
+lto = false
+codegen-units = 16
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
