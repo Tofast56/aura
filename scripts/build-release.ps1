@@ -221,9 +221,12 @@ if ($SkipBuild) {
 
     # Embed the web UI built above.
     Invoke-Build (Join-Path $launcherDir 'src-tauri') @{
+        DXC = $null
         RUSTFLAGS = $null
         CARGO_ENCODED_RUSTFLAGS = $null
         CARGO_TARGET_DIR = $launcherTargetDir
+        CARGO_PROFILE_RELEASE_LTO = $null
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS = $null
         AURA_BUILD_ID = $buildId
     } { cargo build --release --locked }
 }
